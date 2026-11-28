@@ -17,6 +17,17 @@ const EMOJI: Record<string, string> = {
   other: "🔌",
 };
 
+function setHeadTag(selector: string, tag: "meta" | "link", attribute: string, value: string): void {
+  let element = document.head.querySelector<HTMLElement>(selector);
+  if (!element) {
+    element = document.createElement(tag);
+    const identifier = selector.match(/\[(name|property|rel)="([^"]+)"\]/);
+    if (identifier) element.setAttribute(identifier[1], identifier[2]);
+    document.head.append(element);
+  }
+  element.setAttribute(attribute, value);
+}
+
 const stars = (rating: number): string => {
   const fullStars = Math.floor(rating);
   const hasHalfStar = rating % 1 !== 0;
@@ -196,6 +207,7 @@ export function initProductPage(): void {
 }
 
 function renderNotFound(): void {
+  setHeadTag('meta[name="robots"]', "meta", "content", "noindex, follow");
   const root = document.getElementById("product-root");
   if (root) {
     root.innerHTML = `
@@ -210,6 +222,20 @@ function renderNotFound(): void {
 function mount(product: Product): void {
   const root = document.getElementById("product-root");
   if (!root) return;
+
+  const url = `https://ctrlzonebd.com/product.html?id=${encodeURIComponent(product.id)}`;
+  const description = product.description?.trim() ||
+    `Shop ${product.name} by ${product.brand} at CtrlZoneBD. Explore gaming gear with delivery across Bangladesh.`;
+  document.title = `${product.name} | CtrlZoneBD`;
+  setHeadTag('meta[name="description"]', "meta", "content", description);
+  setHeadTag('link[rel="canonical"]', "link", "href", url);
+  setHeadTag('meta[property="og:type"]', "meta", "content", "product");
+  setHeadTag('meta[property="og:title"]', "meta", "content", document.title);
+  setHeadTag('meta[property="og:description"]', "meta", "content", description);
+  setHeadTag('meta[property="og:url"]', "meta", "content", url);
+  if (product.imageUrls?.[0]) {
+    setHeadTag('meta[property="og:image"]', "meta", "content", product.imageUrls[0]);
+  }
 
   const save = product.oldPrice - product.price;
   const disabled = product.stock === "out-of-stock";
