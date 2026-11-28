@@ -18,23 +18,19 @@
   <body data-page="home">
     <div id="navbar-root"></div>
     <main id="main-content">
-      <section class="hero hero--signal hero--arena" aria-labelledby="hero-title">
-        <div class="hero__signal-shell">
-          <div class="hero__copy">
-            <p class="hero__eyebrow"><span class="hero__eyebrow-mark"></span> CTRLZONEBD / ENTER THE ZONE</p>
-            <p class="hero__overline">YOUR WORLD. YOUR RULES.</p>
-            <h1 class="hero__title" id="hero-title">Own<br /><span class="hero__title-accent">the</span> game.</h1>
-            <p class="hero__sub">Gear up for every world you play in. Discover controllers and setup essentials built for your next move.</p>
-            <div class="hero__cta">
-              <a class="hero__btn" href="/shop.html?category=controllers">Explore controllers</a>
-              <a class="hero__btn hero__btn--ghost" href="/track.html">Track an order</a>
-            </div>
-            <div class="hero__specs" aria-label="Supported gaming platforms"><span>PC</span><i></i><span>SWITCH</span><i></i><span>ANDROID</span></div>
-            <div class="hero__command-line" aria-hidden="true"><span class="hero__command-dot"></span> CTRLZONEBD / READY TO PLAY <span class="hero__command-cursor"></span></div>
+      <section class="video-hero" aria-label="CtrlZoneBD introduction">
+        <div class="video-hero__inner">
+          <h1 class="sr-only">CtrlZoneBD gaming controllers and accessories</h1>
+          <video class="video-hero__video" id="hero-video" src="/CTRLZONEBD-merged.mp4" width="3000" height="320" autoplay muted loop playsinline preload="metadata" aria-label="Animated CtrlZoneBD introduction"></video>
+          <div class="video-hero__controls" aria-label="Video controls">
+            <button type="button" id="hero-video-play" aria-label="Pause video">Pause</button>
+            <button type="button" id="hero-video-mute" aria-label="Unmute video">Unmute</button>
           </div>
-
+          <div class="video-hero__actions">
+            <a class="hero__btn" href="/shop.html?category=controllers">Explore controllers <span aria-hidden="true">→</span></a>
+            <a class="hero__btn hero__btn--ghost" href="/shop.html?category=controllers#shop-filters">Find your controller <span aria-hidden="true">→</span></a>
+          </div>
         </div>
-        <div class="hero__base-line"><span>BUILT FOR THE NEXT INPUT</span><a href="#collections">SCROLL TO EXPLORE <span aria-hidden="true">↓</span></a></div>
       </section>
 
       <section class="arena-marquee" aria-label="CtrlZoneBD gaming principles">

@@ -1,4 +1,75 @@
 // CtrlZoneBD identity and responsive header adjustments.
+body[data-page="home"] .video-hero {
+  background: #000;
+  color: #fff;
+  padding: clamp(3rem, 8vw, 7rem) clamp(1rem, 4vw, 3.5rem) clamp(3.5rem, 7vw, 6rem);
+}
+
+.video-hero__inner {
+  max-width: 1510px;
+  margin: 0 auto;
+}
+
+.video-hero__video {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 75 / 8;
+  background: #000;
+}
+
+.video-hero__controls {
+  display: flex;
+  justify-content: center;
+  gap: 1.5rem;
+  margin-top: 1.5rem;
+}
+
+.video-hero__controls button {
+  min-height: 44px;
+  padding: 0.4rem 0.6rem;
+  border: 0;
+  background: transparent;
+  color: #a9b5c9;
+  font: inherit;
+  font-size: 0.75rem;
+  cursor: pointer;
+}
+
+.video-hero__controls button:hover,
+.video-hero__controls button:focus-visible {
+  color: #fff;
+}
+
+.video-hero__actions {
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  margin-top: clamp(1.25rem, 3vw, 2.5rem);
+}
+
+body[data-page="home"] .video-hero .hero__btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.6rem;
+  min-width: 210px;
+  background: var(--color-accent);
+  color: #fff;
+}
+
+body[data-page="home"] .video-hero .hero__btn--ghost {
+  border-color: rgba(255, 255, 255, 0.55);
+  background: transparent;
+  color: #fff;
+}
+
+@media (max-width: 520px) {
+  .video-hero__actions { flex-direction: column; align-items: stretch; }
+  body[data-page="home"] .video-hero .hero__btn { width: 100%; }
+}
+
 .navbar__logo {
   display: inline-flex;
   align-items: center;

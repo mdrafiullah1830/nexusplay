@@ -312,6 +312,9 @@ export function initShopPage(): void {
 
   updateSidebar();
   if (sortSelect) sortSelect.value = state.sort;
+  if (window.location.hash === "#shop-filters" && window.matchMedia("(max-width: 1023px)").matches) {
+    openFilters();
+  }
 
   sidebar.addEventListener("change", (event) => {
     const input = event.target as HTMLInputElement;
