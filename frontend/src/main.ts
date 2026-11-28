@@ -72,6 +72,7 @@ function initAnimationSystems(): void {
   
   // 5. Magnetic attraction on interactive elements (using initMagnetic for each)
   document.querySelectorAll<HTMLElement>('.btn, .hero__btn, .tile, .trend-card').forEach(el => {
+    if (el.closest('.video-hero')) return;
     initMagnetic(el, { radius: 40, strength: 0.25 });
   });
   

@@ -14,6 +14,8 @@ const SUPPORT_TEL = "+8801782577251";
 const SUPPORT_TEL_LABEL = "+880 1782-577251";
 const SUPPORT_WA = "https://wa.me/8801782577251";
 const SUPPORT_MAIL = "gamersgrip73@gmail.com";
+const SEARCH_ICON = '<svg class="navbar__glyph" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.8"/><path d="m16 16 4.4 4.4"/></svg>';
+const ACCOUNT_ICON = '<svg class="navbar__glyph" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="3.4"/><path d="M5.5 20c.3-3.6 2.8-5.5 6.5-5.5s6.2 1.9 6.5 5.5"/></svg>';
 
 let cleanup: AbortController | null = null;
 let search: SearchApi | null = null;
@@ -37,7 +39,7 @@ function renderAccountArea(): string {
     return `
       <button class="navbar__icon-btn account__trigger" id="account-btn" type="button"
               aria-label="${t("nav.account")}" aria-expanded="false" aria-controls="account-menu">
-        👤<span class="account__name">${firstName}</span>
+        ${ACCOUNT_ICON}<span class="account__name">${firstName}</span>
       </button>
       <div class="account__menu" id="account-menu">
         <div class="account__meta">
@@ -57,7 +59,7 @@ function renderAccountArea(): string {
   return `
     <button class="navbar__icon-btn account__trigger" id="account-btn" type="button"
             aria-label="${t("nav.account")}" aria-expanded="false" aria-controls="account-menu">
-      👤
+      ${ACCOUNT_ICON}
     </button>
     <div class="account__menu" id="account-menu">
       <a class="account__item" href="/login.html">👤 <span>${t("account.signin")}</span></a>
@@ -73,29 +75,6 @@ function megaItem(label: string, href: string, badge?: "new" | "sale"): string {
     ? `<span class="nav-pill nav-pill--${badge}">${badge === "sale" ? t("nav.sale") : t("mega.badge.new")}</span>`
     : "";
   return `<a class="megamenu__item" href="${href}"><span>${label}</span>${pill}</a>`;
-}
-
-// -- Announcement bar -----------------------------------------
-function announceMarkup(): string {
-  const items = [
-    t("announce.shipping"),
-    t("announce.payment"),
-    t("announce.trust"),
-    `<a href="/shop.html?stock=pre-order">${t("announce.preorder")}</a>`,
-    `<a href="tel:${SUPPORT_TEL}">${t("announce.hotline")}</a>`,
-  ];
-
-  return `
-    <div class="announce" aria-label="Store announcements">
-      <div class="announce__rotator" id="announce-rotator">
-        ${items
-          .map(
-            (html, i) =>
-              `<span class="announce__item${i === 0 ? " is-active" : ""}">${html}</span>`,
-          )
-          .join("")}
-      </div>
-    </div>`;
 }
 
 function themeToggleMarkup(id: string, extraClass = ""): string {
@@ -168,7 +147,7 @@ function renderHeader(root: HTMLElement): void {
   const themeToggle = themeToggleMarkup("theme-btn");
 
   root.innerHTML = `
-    <a class="skip-link" href="#main-content">${t("skip")}</a>${announceMarkup()}
+    <a class="skip-link" href="#main-content">${t("skip")}</a>
 
     <header class="navbar">
       <div class="navbar__inner">
@@ -181,7 +160,7 @@ function renderHeader(root: HTMLElement): void {
           <a class="navbar__link" href="/">${t("nav.home")}</a>
           <a class="navbar__link navbar__link--mega" id="mega-trigger" href="/shop.html"
              aria-haspopup="true" aria-expanded="false" aria-controls="megamenu">
-            ${t("nav.shop")}<span class="nav-pill nav-pill--sale">${t("nav.sale")}</span>
+            ${t("nav.shop")}
           </a>
           <a class="navbar__link" href="/track.html">${t("nav.track")}</a>
           <a class="navbar__link" href="/#support">${t("nav.support")}</a>
@@ -189,7 +168,7 @@ function renderHeader(root: HTMLElement): void {
 
         <div class="navbar__actions">
           <button class="navbar__icon-btn" id="search-btn" type="button"
-                  aria-label="${t("nav.search")}" aria-expanded="false" aria-controls="search-panel">🔍</button>
+                  aria-label="${t("nav.search")}" aria-expanded="false" aria-controls="search-panel">${SEARCH_ICON}</button>
 
           <a class="navbar__icon-btn navbar__wishlist" href="/wishlist.html" aria-label="${t("nav.wishlist")}">
             ♥<span class="navbar__wishlist-count" id="wishlist-count">${getWishlistCount()}</span>
@@ -249,7 +228,7 @@ function renderHeader(root: HTMLElement): void {
       <div class="search-panel" id="search-panel">
         <div class="search-panel__inner">
           <div class="search-panel__field">
-            <span class="search-panel__icon" aria-hidden="true">🔍</span>
+            <span class="search-panel__icon" aria-hidden="true">${SEARCH_ICON}</span>
             <input id="search-input" type="search" placeholder="${t("search.placeholder")}"
                    aria-label="${t("search.label")}" role="combobox" aria-expanded="false"
                    aria-controls="search-results" aria-autocomplete="list" autocomplete="off" />
