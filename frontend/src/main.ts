@@ -129,6 +129,9 @@ document.addEventListener("DOMContentLoaded", () => {
     case "admin":
       initAdminPage();
       break;
+    case "privacy":
+    case "data-deletion":
+      break;
     default:
       // Unknown data-page → simple 404 message (never a blank screen)
       document.querySelector("main")?.insertAdjacentHTML(

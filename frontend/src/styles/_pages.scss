@@ -1125,6 +1125,16 @@ textarea {
   font-size: $fs-sm;
 }
 
+.legal-copy {
+  line-height: 1.65;
+  color: $gray-700;
+
+  h2 { margin: $space-lg 0 $space-sm; color: $ink; font-size: 1.2rem; }
+  p, ul { margin: 0 0 $space-md; }
+  ul { padding-left: 1.4rem; }
+  a { text-decoration: underline; }
+}
+
 // ============================================================
 // ADMIN
 // ============================================================

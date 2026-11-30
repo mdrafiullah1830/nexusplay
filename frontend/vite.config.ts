@@ -29,6 +29,8 @@ export default defineConfig({
         wishlist: page("wishlist"),
         login: page("login"),
         register: page("register"),
+        privacy: page("privacy"),
+        dataDeletion: page("data-deletion"),
         admin: page("admin"),
       },
     },

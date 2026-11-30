@@ -42,6 +42,8 @@ export function initFooter(): void {
           <a class="footer__item" href="/track.html">Order Tracking</a>
           <a class="footer__item" href="#">FAQ</a>
           <a class="footer__item" href="#">Warranty</a>
+          <a class="footer__item" href="/privacy.html">Privacy Policy</a>
+          <a class="footer__item" href="/data-deletion.html">Data Deletion</a>
         </div>
       </div>
 
