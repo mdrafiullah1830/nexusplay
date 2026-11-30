@@ -32,19 +32,46 @@ interface GoogleIdentityServices {
   };
 }
 
+interface FacebookSdk {
+  init(options: { appId: string; cookie: boolean; xfbml: boolean; version: string }): void;
+  login(callback: (response: { authResponse?: { accessToken: string } }) => void,
+    options: { scope: string; return_scopes: boolean }): void;
+}
+
 declare global {
   interface Window {
     google?: GoogleIdentityServices;
     onGoogleLibraryLoad?: () => void;
+    FB?: FacebookSdk;
+    fbAsyncInit?: () => void;
   }
 }
 
 function redirectTarget(): string {
   const p = new URLSearchParams(window.location.search);
-  return p.get("redirect") ?? "/";
+  const target = p.get("redirect") ?? "/";
+  return target.startsWith("/") && !target.startsWith("//") ? target : "/";
 }
 
 let googleScriptPromise: Promise<void> | null = null;
+let facebookScriptPromise: Promise<void> | null = null;
+
+function loadFacebookSdk(appId: string): Promise<void> {
+  if (window.FB) return Promise.resolve();
+  if (facebookScriptPromise) return facebookScriptPromise;
+  facebookScriptPromise = new Promise((resolve, reject) => {
+    window.fbAsyncInit = () => {
+      window.FB?.init({ appId, cookie: false, xfbml: false, version: "v27.0" });
+      resolve();
+    };
+    const script = document.createElement("script");
+    script.src = "https://connect.facebook.net/en_US/sdk.js";
+    script.async = true;
+    script.onerror = () => reject(new Error("Facebook SDK could not be loaded"));
+    document.head.appendChild(script);
+  });
+  return facebookScriptPromise;
+}
 
 function loadGoogleIdentityServices(): Promise<void> {
   if (window.google) return Promise.resolve();
@@ -94,6 +121,40 @@ export function initAuthPages(): void {
   const linkSubmit = document.getElementById("google-link-submit") as HTMLButtonElement | null;
   let pendingGoogleCredential: string | null = null;
   let pendingCsrfToken: string | null = null;
+  const facebookButton = document.getElementById("facebook-signin-button") as HTMLButtonElement | null;
+  const facebookError = document.getElementById("facebook-signin-error");
+  const facebookLinkForm = document.getElementById("facebook-link-form") as HTMLFormElement | null;
+  const facebookLinkError = document.getElementById("facebook-link-error");
+  let pendingFacebookToken: string | null = null;
+  let facebookCsrfToken: string | null = null;
+
+  const showFacebookError = (message: string): void => {
+    if (facebookError) { facebookError.textContent = message; facebookError.hidden = false; }
+  };
+
+  const completeFacebookLogin = async (password?: string): Promise<void> => {
+    if (!pendingFacebookToken || !facebookCsrfToken) return;
+    if (facebookButton) facebookButton.disabled = true;
+    if (facebookLinkError) facebookLinkError.hidden = true;
+    try {
+      await auth.facebookLogin(pendingFacebookToken, facebookCsrfToken, password);
+      toast("Welcome to CtrlZoneBD!");
+      refreshAccountArea();
+      window.location.href = redirectTarget();
+    } catch (err) {
+      const message = err instanceof ApiError ? err.message : "Facebook Sign-In failed. Please try again.";
+      if (err instanceof ApiError && err.code === "password_required" && facebookLinkForm) {
+        facebookLinkForm.hidden = false;
+        const input = document.getElementById("facebook-link-password") as HTMLInputElement | null;
+        input?.focus();
+        if (facebookLinkError) { facebookLinkError.textContent = message; facebookLinkError.hidden = false; }
+      } else if (facebookLinkError && !facebookLinkForm?.hidden) {
+        facebookLinkError.textContent = message; facebookLinkError.hidden = false;
+      } else showFacebookError(message);
+    } finally {
+      if (facebookButton) facebookButton.disabled = false;
+    }
+  };
 
   const showGoogleError = (message: string): void => {
     if (!googleError) return;
@@ -155,7 +216,6 @@ export function initAuthPages(): void {
       const config = await auth.googleConfig();
       if (!config.enabled || !config.clientId || !config.csrfToken) {
         googleButton.hidden = true;
-        document.querySelector<HTMLElement>(".auth-divider")?.remove();
         return;
       }
 
@@ -190,10 +250,37 @@ export function initAuthPages(): void {
       });
     } catch {
       googleButton.hidden = true;
-      document.querySelector<HTMLElement>(".auth-divider")?.remove();
       showGoogleError("Google Sign-In is temporarily unavailable. Please use email and password.");
     }
   })();
+
+  void (async () => {
+    if (!facebookButton) return;
+    try {
+      const config = await auth.facebookConfig();
+      if (!config.enabled || !config.appId || !config.csrfToken) return;
+      facebookCsrfToken = config.csrfToken;
+      await loadFacebookSdk(config.appId);
+      facebookButton.hidden = false;
+      facebookButton.addEventListener("click", () => {
+        if (facebookError) facebookError.hidden = true;
+        window.FB?.login((response) => {
+          const token = response.authResponse?.accessToken;
+          if (!token) { showFacebookError("Facebook Sign-In was cancelled or unavailable."); return; }
+          pendingFacebookToken = token;
+          void completeFacebookLogin();
+        }, { scope: "public_profile,email", return_scopes: true });
+      });
+    } catch {
+      showFacebookError("Facebook Sign-In is temporarily unavailable. Please use email and password.");
+    }
+  })();
+
+  facebookLinkForm?.addEventListener("submit", (e) => {
+    e.preventDefault();
+    const input = document.getElementById("facebook-link-password") as HTMLInputElement | null;
+    void completeFacebookLogin(input?.value ?? "");
+  });
 
   linkForm?.addEventListener("submit", (e) => {
     e.preventDefault();

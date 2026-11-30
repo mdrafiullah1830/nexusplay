@@ -20,17 +20,20 @@ public class AuthController : ControllerBase
     private readonly IUserRepository _users;
     private readonly TokenService _tokens;
     private readonly GoogleAuthService _google;
+    private readonly FacebookAuthService _facebook;
     private readonly IWebHostEnvironment _environment;
 
     public AuthController(
         IUserRepository users,
         TokenService tokens,
         GoogleAuthService google,
+        FacebookAuthService facebook,
         IWebHostEnvironment environment)
     {
         _users = users;
         _tokens = tokens;
         _google = google;
+        _facebook = facebook;
         _environment = environment;
     }
 
@@ -185,6 +188,83 @@ public class AuthController : ControllerBase
                 return Conflict(new { message = "This email is connected to a different Google account" });
         }
 
+        return Ok(new AuthResponse(_tokens.CreateToken(user), ToDto(user)));
+    }
+
+    [HttpGet("facebook/config")]
+    public ActionResult<object> FacebookConfig()
+    {
+        if (!_facebook.IsConfigured)
+            return Ok(new { enabled = false, appId = (string?)null });
+
+        var csrfToken = Convert.ToHexString(RandomNumberGenerator.GetBytes(32));
+        Response.Cookies.Append("nexusplay_facebook_csrf", csrfToken, new CookieOptions
+        {
+            HttpOnly = true,
+            Secure = Request.IsHttps || !_environment.IsDevelopment(),
+            SameSite = SameSiteMode.Strict,
+            Expires = DateTimeOffset.UtcNow.AddMinutes(10),
+            Path = "/api/auth/facebook",
+        });
+        return Ok(new { enabled = true, appId = _facebook.AppId, csrfToken });
+    }
+
+    [HttpPost("facebook")]
+    [EnableRateLimiting("AuthPolicy")]
+    public async Task<ActionResult<AuthResponse>> FacebookLogin(FacebookLoginRequest req, CancellationToken ct)
+    {
+        if (!_facebook.IsConfigured)
+            return StatusCode(StatusCodes.Status503ServiceUnavailable,
+                new { message = "Facebook Sign-In is not configured" });
+        if (!Request.Cookies.TryGetValue("nexusplay_facebook_csrf", out var csrfCookie) ||
+            string.IsNullOrWhiteSpace(req.CsrfToken) ||
+            csrfCookie.Length != req.CsrfToken.Length ||
+            !CryptographicOperations.FixedTimeEquals(
+                Encoding.UTF8.GetBytes(csrfCookie), Encoding.UTF8.GetBytes(req.CsrfToken)))
+            return BadRequest(new { message = "Invalid or expired CSRF token" });
+
+        FacebookIdentity identity;
+        try { identity = await _facebook.VerifyAsync(req.AccessToken ?? "", ct); }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            return Unauthorized(new { message = "Invalid or expired Facebook credential" });
+        }
+
+        var user = await _users.GetByFacebookSubjectAsync(identity.Subject, ct);
+        if (user is not null)
+            return Ok(new AuthResponse(_tokens.CreateToken(user), ToDto(user)));
+
+        if (string.IsNullOrWhiteSpace(identity.Email))
+            return BadRequest(new { message = "Facebook did not share an email address. Use email and password or Google Sign-In." });
+
+        var existing = await _users.GetByEmailAsync(identity.Email, ct);
+        if (existing is not null)
+        {
+            if (existing.FacebookSubject is not null)
+                return Conflict(new { message = "This email is connected to a different Facebook account" });
+            if (string.IsNullOrWhiteSpace(req.Password))
+                return Conflict(new {
+                    message = "An account already exists for this email. Enter your password to connect Facebook.",
+                    code = "password_required",
+                });
+            if (string.IsNullOrWhiteSpace(existing.PasswordHash) ||
+                !BCrypt.Net.BCrypt.Verify(req.Password, existing.PasswordHash))
+                return Unauthorized(new { message = "Invalid password" });
+            if (!await _users.LinkFacebookSubjectAsync(existing.Id, identity.Subject, ct))
+                return Conflict(new { message = "This account was connected to another Facebook account" });
+            existing.FacebookSubject = identity.Subject;
+            return Ok(new AuthResponse(_tokens.CreateToken(existing), ToDto(existing)));
+        }
+
+        user = new AppUser
+        {
+            Name = identity.Name,
+            Email = identity.Email,
+            FacebookSubject = identity.Subject,
+            PasswordHash = BCrypt.Net.BCrypt.HashPassword(Guid.NewGuid().ToString()),
+            Role = "user",
+        };
+        await _users.CreateAsync(user, ct);
         return Ok(new AuthResponse(_tokens.CreateToken(user), ToDto(user)));
     }
 

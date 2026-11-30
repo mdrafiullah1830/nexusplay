@@ -22,6 +22,9 @@ public class UserRepository : IUserRepository
     public async Task<AppUser?> GetByGoogleSubjectAsync(string googleSubject, CancellationToken ct = default) =>
         await _users.Find(u => u.GoogleSubject == googleSubject).FirstOrDefaultAsync(ct);
 
+    public async Task<AppUser?> GetByFacebookSubjectAsync(string facebookSubject, CancellationToken ct = default) =>
+        await _users.Find(u => u.FacebookSubject == facebookSubject).FirstOrDefaultAsync(ct);
+
     public async Task<AppUser?> GetAsync(string id, CancellationToken ct = default) =>
         await _users.Find(u => u.Id == id).FirstOrDefaultAsync(ct);
 
@@ -54,4 +57,14 @@ public class UserRepository : IUserRepository
 
     public async Task<bool> AnyAsync(CancellationToken ct = default) =>
         await _users.Find(Builders<AppUser>.Filter.Empty).AnyAsync(ct);
+
+    public async Task<bool> LinkFacebookSubjectAsync(string id, string facebookSubject, CancellationToken ct = default)
+    {
+        var filter = Builders<AppUser>.Filter.And(
+            Builders<AppUser>.Filter.Eq(u => u.Id, id),
+            Builders<AppUser>.Filter.Eq(u => u.FacebookSubject, null));
+        var result = await _users.UpdateOneAsync(filter,
+            Builders<AppUser>.Update.Set(u => u.FacebookSubject, facebookSubject), cancellationToken: ct);
+        return result.ModifiedCount > 0;
+    }
 }

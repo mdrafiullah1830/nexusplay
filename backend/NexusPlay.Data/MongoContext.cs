@@ -49,6 +49,12 @@ public class MongoContext
                 new CreateIndexOptions { Unique = true, Sparse = true, Name = "ux_google_subject" }),
             cancellationToken: ct);
 
+        await Users.Indexes.CreateOneAsync(
+            new CreateIndexModel<AppUser>(
+                Builders<AppUser>.IndexKeys.Ascending(u => u.FacebookSubject),
+                new CreateIndexOptions { Unique = true, Sparse = true, Name = "ux_facebook_subject" }),
+            cancellationToken: ct);
+
         // One saved product per user — the unique index is also what makes
         // POST /api/wishlist idempotent at the database level.
         await Wishlists.Indexes.CreateOneAsync(

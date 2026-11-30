@@ -33,6 +33,11 @@
           <div class="auth-divider"><span>or</span></div>
           <div id="google-signin-button" class="google-signin-button" aria-label="Sign in with Google"></div>
           <div class="form-error" id="google-signin-error" hidden></div>
+          <button type="button" class="facebook-signin-button" id="facebook-signin-button" hidden>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M22 12a10 10 0 1 0-11.56 9.88v-6.99H7.9V12h2.54V9.8c0-2.5 1.5-3.89 3.78-3.89 1.1 0 2.25.2 2.25.2v2.47H15.2c-1.24 0-1.63.77-1.63 1.56V12h2.78l-.44 2.89h-2.34v6.99A10 10 0 0 0 22 12Z"/></svg>
+            Continue with Facebook
+          </button>
+          <div class="form-error" id="facebook-signin-error" hidden></div>
 
           <form id="google-link-form" class="auth-form auth-form--link" hidden>
             <p class="auth-form-note">
@@ -45,6 +50,15 @@
             <button type="submit" class="btn btn--dark btn--lg btn--block" id="google-link-submit">
               Connect Google account
             </button>
+          </form>
+
+          <form id="facebook-link-form" class="auth-form auth-form--link" hidden>
+            <p class="auth-form-note">Enter your existing account password to connect Facebook Sign-In.</p>
+            <label>Existing account password
+              <input id="facebook-link-password" type="password" required autocomplete="current-password" />
+            </label>
+            <div class="form-error" id="facebook-link-error" hidden></div>
+            <button type="submit" class="btn btn--dark btn--lg btn--block" id="facebook-link-submit">Connect Facebook account</button>
           </form>
 
           <p class="auth-alt">New to CtrlZoneBD? <a href="/register.html">Create an account</a></p>

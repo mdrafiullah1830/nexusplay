@@ -146,6 +146,7 @@ builder.Services.AddCors(o => o.AddPolicy("frontend", p => p
 // -- Services ---------------------------------------------------
 builder.Services.AddSingleton<TokenService>();
 builder.Services.AddSingleton<GoogleAuthService>();
+builder.Services.AddHttpClient<FacebookAuthService>();
 builder.Services.AddSingleton<OrderEventService>();
 
 builder.Services.AddHttpClient<IPaymentService, PaymentService>();

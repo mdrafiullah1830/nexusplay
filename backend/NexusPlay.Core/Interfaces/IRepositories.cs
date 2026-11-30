@@ -41,6 +41,7 @@ public interface IUserRepository
 {
     Task<AppUser?> GetByEmailAsync(string email, CancellationToken ct = default);
     Task<AppUser?> GetByGoogleSubjectAsync(string googleSubject, CancellationToken ct = default);
+    Task<AppUser?> GetByFacebookSubjectAsync(string facebookSubject, CancellationToken ct = default);
     Task<AppUser?> GetAsync(string id, CancellationToken ct = default);
     Task<AppUser> CreateAsync(AppUser user, CancellationToken ct = default);
     Task<bool> LinkGoogleSubjectAsync(
@@ -48,5 +49,6 @@ public interface IUserRepository
         string googleSubject,
         string? name,
         CancellationToken ct = default);
+    Task<bool> LinkFacebookSubjectAsync(string id, string facebookSubject, CancellationToken ct = default);
     Task<bool> AnyAsync(CancellationToken ct = default);
 }

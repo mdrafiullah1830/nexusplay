@@ -19,6 +19,7 @@ public class SecurityRegressionTests
     [InlineData(nameof(AuthController.Register))]
     [InlineData(nameof(AuthController.Login))]
     [InlineData(nameof(AuthController.GoogleLogin))]
+    [InlineData(nameof(AuthController.FacebookLogin))]
     public void AuthEndpointsUseTheAuthRateLimit(string actionName)
     {
         var action = typeof(AuthController).GetMethod(actionName);
@@ -46,6 +47,7 @@ public class SecurityRegressionTests
             Mock.Of<IUserRepository>(),
             new TokenService(config),
             new GoogleAuthService(config),
+            new FacebookAuthService(config, new HttpClient()),
             environment)
         {
             ControllerContext = new Microsoft.AspNetCore.Mvc.ControllerContext

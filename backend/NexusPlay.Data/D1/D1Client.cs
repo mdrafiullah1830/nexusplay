@@ -80,6 +80,16 @@ public sealed class D1Client
                 "INSERT INTO schema_migrations (version, applied_at) VALUES (?, ?)",
                 [2, DateTime.UtcNow.ToString("O")], ct);
         }
+
+        if (!applied.Contains(3))
+        {
+            var columns = await QueryAsync("PRAGMA table_info(users)", ct: ct);
+            if (!columns.Any(row => row.GetProperty("name").GetString() == "facebook_subject"))
+                await QueryAsync("ALTER TABLE users ADD COLUMN facebook_subject TEXT", ct: ct);
+            await QueryAsync("CREATE UNIQUE INDEX IF NOT EXISTS ux_users_facebook_subject ON users(facebook_subject)", ct: ct);
+            await QueryAsync("INSERT INTO schema_migrations (version, applied_at) VALUES (?, ?)",
+                [3, DateTime.UtcNow.ToString("O")], ct);
+        }
     }
 
     public static string Encode<T>(T value) => JsonSerializer.Serialize(value, Json);

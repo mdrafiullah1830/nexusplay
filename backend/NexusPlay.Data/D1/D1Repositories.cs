@@ -175,13 +175,15 @@ public sealed class D1UserRepository(D1Client db) : IUserRepository
         First(await db.QueryAsync("SELECT json FROM users WHERE email=?", [email.Trim().ToLowerInvariant()], ct));
     public async Task<AppUser?> GetByGoogleSubjectAsync(string googleSubject, CancellationToken ct = default) =>
         First(await db.QueryAsync("SELECT json FROM users WHERE google_subject=?", [googleSubject], ct));
+    public async Task<AppUser?> GetByFacebookSubjectAsync(string facebookSubject, CancellationToken ct = default) =>
+        First(await db.QueryAsync("SELECT json FROM users WHERE facebook_subject=?", [facebookSubject], ct));
     public async Task<AppUser?> GetAsync(string id, CancellationToken ct = default) =>
         First(await db.QueryAsync("SELECT json FROM users WHERE id=?", [id], ct));
     public async Task<AppUser> CreateAsync(AppUser user, CancellationToken ct = default)
     {
         user.Email = user.Email.Trim().ToLowerInvariant();
-        await db.QueryAsync("INSERT INTO users (id,json,email,google_subject) VALUES (?,?,?,?)",
-            [user.Id, D1Client.Encode(user), user.Email, user.GoogleSubject], ct);
+        await db.QueryAsync("INSERT INTO users (id,json,email,google_subject,facebook_subject) VALUES (?,?,?,?,?)",
+            [user.Id, D1Client.Encode(user), user.Email, user.GoogleSubject, user.FacebookSubject], ct);
         return user;
     }
     public async Task<bool> LinkGoogleSubjectAsync(string id, string googleSubject, string? name,
@@ -197,6 +199,15 @@ public sealed class D1UserRepository(D1Client db) : IUserRepository
     }
     public async Task<bool> AnyAsync(CancellationToken ct = default) =>
         D1Client.Long((await db.QueryAsync("SELECT COUNT(*) AS n FROM users", ct: ct))[0], "n") > 0;
+    public async Task<bool> LinkFacebookSubjectAsync(string id, string facebookSubject, CancellationToken ct = default)
+    {
+        var user = await GetAsync(id, ct);
+        if (user is null || user.FacebookSubject is not null) return false;
+        user.FacebookSubject = facebookSubject;
+        var rows = await db.QueryAsync("UPDATE users SET json=?,facebook_subject=? WHERE id=? AND facebook_subject IS NULL RETURNING id",
+            [D1Client.Encode(user), facebookSubject, id], ct);
+        return rows.Count > 0;
+    }
     private static AppUser? First(List<JsonElement> rows) => rows.Count == 0 ? null : D1Client.Decode<AppUser>(rows[0]);
 }
 

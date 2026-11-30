@@ -4,6 +4,7 @@ namespace NexusPlay.Api.Dtos;
 public record RegisterRequest(string Name, string Email, string? Phone, string Password);
 public record LoginRequest(string Email, string Password);
 public record GoogleLoginRequest(string Credential, string CsrfToken, string? Password = null);
+public record FacebookLoginRequest(string AccessToken, string CsrfToken, string? Password = null);
 public record AuthResponse(string Token, UserDto User);
 public record UserDto(string Id, string Name, string Email, string? Phone, string Role);
 

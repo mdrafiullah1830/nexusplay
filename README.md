@@ -143,6 +143,16 @@ export Google__ClientId="1234567890-example.apps.googleusercontent.com"
 Then add the deployed frontend origin and redirect URIs in Google Cloud Console.
 A client secret is **not required** for this GIS ID-token flow.
 
+### Facebook Sign-In setup
+
+Create a separate Meta app for CtrlZoneBD with the **Facebook Login** use case.
+In its Facebook Login settings, enable Web OAuth login and allow
+`https://ctrlzonebd.com` as an app domain and JavaScript SDK domain. Set the
+production API environment variables `Facebook__AppId` and
+`Facebook__AppSecret` (keep the secret out of Git). The Facebook button is shown
+only when both are configured. Meta may require business verification and App
+Review before customers outside the app's test roles can use it.
+
 > Change `Admin:*` and `Jwt:Secret` in
 > `backend/NexusPlay.Api/appsettings.json` before deploying.
 

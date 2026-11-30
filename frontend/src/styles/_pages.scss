@@ -1093,6 +1093,27 @@ textarea {
   }
 }
 
+.facebook-signin-button {
+  width: 100%;
+  min-height: 44px;
+  margin-top: $space-sm;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: $space-sm;
+  border: 1px solid #0866ff;
+  border-radius: 4px;
+  background: #0866ff;
+  color: #fff;
+  font: 600 14px Inter, sans-serif;
+  cursor: pointer;
+
+  svg { width: 20px; height: 20px; }
+  &:hover { background: #0756d7; }
+  &:disabled { opacity: .6; cursor: wait; }
+  &[hidden] { display: none; }
+}
+
 .auth-form--link {
   margin-top: $space-lg;
   padding-top: $space-lg;

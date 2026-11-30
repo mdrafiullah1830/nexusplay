@@ -68,6 +68,17 @@ export const auth = {
   googleConfig: async (): Promise<GoogleAuthConfig> =>
     api.get<GoogleAuthConfig>("/auth/google/config"),
 
+  facebookConfig: async (): Promise<{ enabled: boolean; appId: string | null; csrfToken?: string }> =>
+    api.get("/auth/facebook/config"),
+
+  facebookLogin: async (accessToken: string, csrfToken: string, password?: string): Promise<AuthUser> => {
+    const res = await api.post<AuthResponse>("/auth/facebook",
+      { accessToken, csrfToken, password }, false, { "X-CSRF-Token": csrfToken });
+    localStorage.setItem(TOKEN_KEY, res.token);
+    localStorage.setItem(USER_KEY, JSON.stringify(res.user));
+    return res.user;
+  },
+
   googleLogin: async (
     credential: string,
     csrfToken: string,

@@ -18,6 +18,9 @@ public class AppUser
     [BsonIgnoreIfNull]
     public string? GoogleSubject { get; set; }
 
+    [BsonIgnoreIfNull]
+    public string? FacebookSubject { get; set; }
+
     /// <summary>user | admin</summary>
     public string Role { get; set; } = "user";
 
