@@ -12,7 +12,7 @@ namespace NexusPlay.Api.Controllers;
 
 [ApiController]
 [Route("api/admin")]
-[Authorize(Roles = "admin")]
+[Authorize(Policy = "GoogleAdmin")]
 public class AdminController : ControllerBase
 {
     private readonly IProductRepository _products;

@@ -21,15 +21,17 @@ public class TokenService
         _expiryMinutes = int.TryParse(config["Jwt:ExpiryMinutes"], out var m) ? m : 60 * 24 * 7;
     }
 
-    public string CreateToken(AppUser user)
+    public string CreateToken(AppUser user, string authMethod = "password")
     {
+        var role = AdminAccess.IsGoogleAdmin(user.Email, authMethod) ? "admin" : "user";
         var claims = new List<Claim>
         {
             new(JwtRegisteredClaimNames.Sub, user.Id),
             new(JwtRegisteredClaimNames.Email, user.Email),
             new(JwtRegisteredClaimNames.Jti, Guid.NewGuid().ToString()),
             new("name", user.Name),
-            new("role", user.Role),
+            new("role", role),
+            new("auth_method", authMethod),
         };
 
         var key = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(_secret));

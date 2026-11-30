@@ -204,7 +204,8 @@ export function initAuthPages(): void {
   const submitBtn = form.querySelector<HTMLButtonElement>("#auth-submit");
 
   // Already logged in → go where they were headed
-  if (auth.isLoggedIn() && !auth.isExpired()) {
+  if (auth.isLoggedIn() && !auth.isExpired() &&
+      (redirectTarget() !== "/admin.html" || auth.isAdmin())) {
     window.location.href = redirectTarget();
     return;
   }

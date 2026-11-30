@@ -129,7 +129,11 @@ public class AuthController : ControllerBase
 
         var user = await _users.GetByGoogleSubjectAsync(identity.Subject, ct);
         if (user is not null)
-            return Ok(new AuthResponse(_tokens.CreateToken(user), ToDto(user)));
+        {
+            if (!string.Equals(user.Email, identity.Email, StringComparison.OrdinalIgnoreCase))
+                return Unauthorized(new { message = "Google account email has changed" });
+            return Ok(new AuthResponse(_tokens.CreateToken(user, "google"), ToDto(user, "google")));
+        }
 
         // A Google account may match an existing email/password account. Ask
         // for that account's password before linking the two identities.
@@ -141,15 +145,19 @@ public class AuthController : ControllerBase
 
             if (string.IsNullOrWhiteSpace(existing.GoogleSubject))
             {
-                if (string.IsNullOrWhiteSpace(req.Password))
+                // The designated admin's verified Google email is sufficient
+                // proof to attach Google to an older password-based account.
+                if (string.IsNullOrWhiteSpace(req.Password) &&
+                    !string.Equals(identity.Email, AdminAccess.Email, StringComparison.OrdinalIgnoreCase))
                     return Conflict(new
                     {
                         message = "An account already exists for this email. Enter your password to connect Google.",
                         code = "password_required",
                     });
 
-                if (string.IsNullOrWhiteSpace(existing.PasswordHash) ||
-                    !BCrypt.Net.BCrypt.Verify(req.Password, existing.PasswordHash))
+                if (!string.Equals(identity.Email, AdminAccess.Email, StringComparison.OrdinalIgnoreCase) &&
+                    (string.IsNullOrWhiteSpace(existing.PasswordHash) ||
+                    !BCrypt.Net.BCrypt.Verify(req.Password, existing.PasswordHash)))
                     return Unauthorized(new { message = "Invalid password" });
 
                 var name = string.IsNullOrWhiteSpace(existing.Name) ? identity.Name : null;
@@ -160,7 +168,7 @@ public class AuthController : ControllerBase
                 if (name is not null) existing.Name = name;
             }
 
-            return Ok(new AuthResponse(_tokens.CreateToken(existing), ToDto(existing)));
+            return Ok(new AuthResponse(_tokens.CreateToken(existing, "google"), ToDto(existing, "google")));
         }
 
         user = new AppUser
@@ -188,7 +196,7 @@ public class AuthController : ControllerBase
                 return Conflict(new { message = "This email is connected to a different Google account" });
         }
 
-        return Ok(new AuthResponse(_tokens.CreateToken(user), ToDto(user)));
+        return Ok(new AuthResponse(_tokens.CreateToken(user, "google"), ToDto(user, "google")));
     }
 
     [HttpGet("facebook/config")]
@@ -276,8 +284,11 @@ public class AuthController : ControllerBase
         if (string.IsNullOrEmpty(userId)) return Unauthorized();
 
         var user = await _users.GetAsync(userId, ct);
-        return user is null ? Unauthorized() : Ok(ToDto(user));
+        return user is null ? Unauthorized() :
+            Ok(ToDto(user, User.FindFirstValue("auth_method") ?? "password"));
     }
 
-    private static UserDto ToDto(AppUser u) => new(u.Id, u.Name, u.Email, u.Phone, u.Role);
+    private static UserDto ToDto(AppUser u, string authMethod = "password") =>
+        new(u.Id, u.Name, u.Email, u.Phone,
+            AdminAccess.IsGoogleAdmin(u.Email, authMethod) ? "admin" : "user");
 }

@@ -50,7 +50,14 @@ export const auth = {
 
   isLoggedIn: (): boolean => !!auth.token(),
 
-  isAdmin: (): boolean => auth.user()?.role === "admin",
+  isAdmin: (): boolean => {
+    const user = auth.user();
+    const claims = auth.token() ? decodeJwt(auth.token()!) : null;
+    return user?.role === "admin" &&
+      user.email.toLowerCase() === "ctrlzonebd@gmail.com" &&
+      claims?.auth_method === "google" &&
+      claims?.role === "admin";
+  },
 
   isExpired: (): boolean => {
     const claims = auth.token() ? decodeJwt(auth.token()!) : null;

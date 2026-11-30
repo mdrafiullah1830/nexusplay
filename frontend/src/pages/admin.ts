@@ -42,8 +42,8 @@ export function initAdminPage(): void {
     root.innerHTML = `
       <div class="page-message">
         <span style="font-size:3rem">🔒</span>
-        <h2>Admin access required</h2>
-        <a class="btn btn--dark" href="/">Back to Home</a>
+        <h2>Admin access requires Google Sign-In with ctrlzonebd@gmail.com</h2>
+        <a class="btn btn--dark" href="/login.html?redirect=/admin.html">Sign in with Google</a>
       </div>`;
     return;
   }

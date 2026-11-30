@@ -25,7 +25,6 @@ var builder = WebApplication.CreateBuilder(args);
 if (!builder.Environment.IsDevelopment())
 {
     var jwtSecret = builder.Configuration["Jwt:Secret"];
-    var adminPassword = builder.Configuration["Admin:Password"];
     if (string.IsNullOrWhiteSpace(jwtSecret) || jwtSecret == "nexusplay-dev-secret-key-change-in-production-0123456789")
     {
         var envStatus = string.IsNullOrWhiteSpace(Environment.GetEnvironmentVariable("Jwt__Secret"))
@@ -33,8 +32,6 @@ if (!builder.Environment.IsDevelopment())
             : "present";
         throw new InvalidOperationException($"Set a unique Jwt:Secret for production (Jwt__Secret environment variable: {envStatus}; effective configuration: {(string.IsNullOrWhiteSpace(jwtSecret) ? "empty" : "development default")})");
     }
-    if (string.IsNullOrWhiteSpace(adminPassword) || adminPassword == "Admin@123")
-        throw new InvalidOperationException("Set a unique Admin:Password for production");
 }
 
 // -- Rate Limiting ---------------------------------------------------------
@@ -191,7 +188,12 @@ builder.Services
             NameClaimType = "name",
         };
     });
-builder.Services.AddAuthorization();
+builder.Services.AddAuthorization(options => options.AddPolicy("GoogleAdmin", policy =>
+    policy.RequireAuthenticatedUser().RequireAssertion(context =>
+        context.User.HasClaim("role", "admin") &&
+        context.User.HasClaim("auth_method", "google") &&
+        string.Equals(context.User.FindFirst("email")?.Value,
+            AdminAccess.Email, StringComparison.OrdinalIgnoreCase))));
 
 // NOTE: everything registered on builder.Services must happen BEFORE Build().
 var app = builder.Build();
@@ -242,27 +244,5 @@ if (!string.IsNullOrWhiteSpace(d1Url))
 else
     await app.Services.GetRequiredService<MongoContext>().EnsureIndexesAsync();
 await ProductSeeder.SeedIfEmptyAsync(app.Services.GetRequiredService<IProductRepository>());
-await SeedAdminAsync(app.Services);
 
 app.Run();
-return;
-
-static async Task SeedAdminAsync(IServiceProvider services)
-{
-    var users = services.GetRequiredService<IUserRepository>();
-    var config = services.GetRequiredService<IConfiguration>();
-    var email = config["Admin:Email"] ?? "admin@nexusplay.com";
-    if (await users.GetByEmailAsync(email) is not null) return;
-    var password = config["Admin:Password"] ?? "Admin@123";
-
-    await users.CreateAsync(new NexusPlay.Core.Models.AppUser
-    {
-        Name = "NexusPlay Admin",
-        Email = email,
-        Phone = "01782577251",
-        PasswordHash = BCrypt.Net.BCrypt.HashPassword(password),
-        Role = "admin",
-    });
-
-    Console.WriteLine($"[seed] Admin account created: {email}");
-}
