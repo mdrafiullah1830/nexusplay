@@ -13,7 +13,7 @@ import { getTheme, toggleTheme } from "../services/theme";
 const SUPPORT_TEL = "+8801782577251";
 const SUPPORT_TEL_LABEL = "+880 1782-577251";
 const SUPPORT_WA = "https://wa.me/8801782577251";
-const SUPPORT_MAIL = "gamersgrip73@gmail.com";
+const SUPPORT_MAIL = "ctrlzonebd@gmail.com";
 const SEARCH_ICON = '<svg class="navbar__glyph" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.8"/><path d="m16 16 4.4 4.4"/></svg>';
 const ACCOUNT_ICON = '<svg class="navbar__glyph" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="3.4"/><path d="M5.5 20c.3-3.6 2.8-5.5 6.5-5.5s6.2 1.9 6.5 5.5"/></svg>';
 
