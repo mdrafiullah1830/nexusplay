@@ -129,11 +129,7 @@ const DICT: Record<string, Entry> = {
 };
 
 function readStoredLang(): Lang {
-  try {
-    return localStorage.getItem(KEY) === "bn" ? "bn" : "en";
-  } catch {
-    return "en";
-  }
+  return "en";
 }
 
 let current: Lang = readStoredLang();

@@ -27,7 +27,8 @@ import {
 } from "./animations";
 import { initTilt3DDelegated, initMagnetic, initPressRippleDelegated } from "./animations/interaction/tilt-3d";
 
-// Theme selection is persisted by the shared theme service.
+// Apply the saved theme as soon as the module runs on every page.
+initTheme();
 // -- Initialize all animation systems ----------------------------------
 function initAnimationSystems(): void {
   const page = document.body.dataset.page;
@@ -86,7 +87,6 @@ function initAnimationSystems(): void {
 }
 
 document.addEventListener("DOMContentLoaded", () => {
-  initTheme();
   initNavbar();
   wishlist.init();
   initFooter();

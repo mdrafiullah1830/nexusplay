@@ -5,7 +5,7 @@
 import { auth } from "../services/auth";
 import { cart } from "../services/cart";
 import { getWishlistCount } from "../pages/product";
-import { getLang, setLang, t } from "../services/i18n";
+import { t } from "../services/i18n";
 import { initSearch, type SearchApi } from "./searchOverlay";
 import { initMiniCart, openMiniCart } from "./miniCart";
 import { getTheme, toggleTheme } from "../services/theme";
@@ -13,7 +13,7 @@ import { getTheme, toggleTheme } from "../services/theme";
 const SUPPORT_TEL = "+8801782577251";
 const SUPPORT_TEL_LABEL = "+880 1782-577251";
 const SUPPORT_WA = "https://wa.me/8801782577251";
-const SUPPORT_MAIL = "ctrlzonebd@gmail.com";
+const SUPPORT_MAIL = "contact@ctrlzonebd.com";
 const SEARCH_ICON = '<svg class="navbar__glyph" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.8"/><path d="m16 16 4.4 4.4"/></svg>';
 const ACCOUNT_ICON = '<svg class="navbar__glyph" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="3.4"/><path d="M5.5 20c.3-3.6 2.8-5.5 6.5-5.5s6.2 1.9 6.5 5.5"/></svg>';
 
@@ -78,8 +78,6 @@ function megaItem(label: string, href: string, badge?: "new" | "sale"): string {
 }
 
 function themeToggleMarkup(id: string, extraClass = ""): string {
-    if (!["home", "shop"].includes(document.body.dataset.page ?? "")) return "";
-
     const mode = getTheme();
     return `<button class="navbar__icon-btn navbar__theme-btn ${extraClass}" id="${id}" type="button"
         aria-label="Switch to ${mode === "dark" ? "light" : "dark"} mode"
@@ -105,7 +103,7 @@ function mobileMenuMarkup(): string {
       <a class="mobile-menu__link" href="/">${t("nav.home")}</a>
       <a class="mobile-menu__link" href="/shop.html">${t("nav.shop")}</a>
       <a class="mobile-menu__link" href="/track.html">${t("nav.track")}</a>
-      <a class="mobile-menu__link" href="/#support">${t("nav.support")}</a>
+      <a class="mobile-menu__link" href="#support">${t("nav.support")}</a>
       <button class="mobile-menu__search" id="drawer-search" type="button">🔍 ${t("nav.search")}</button>
 
       <div class="mobile-menu__section">
@@ -135,9 +133,6 @@ function mobileMenuMarkup(): string {
         <a class="mobile-menu__sub" href="mailto:${SUPPORT_MAIL}">${SUPPORT_MAIL}</a>
       </div>
 
-      <button class="mobile-menu__lang" type="button" data-lang-toggle>
-        ${getLang() === "en" ? "বাংলা" : "English"}
-      </button>
       ${themeToggleMarkup("mobile-theme-btn", "mobile-menu__theme")}
     </div>`;
 }
@@ -163,7 +158,7 @@ function renderHeader(root: HTMLElement): void {
             ${t("nav.shop")}
           </a>
           <a class="navbar__link" href="/track.html">${t("nav.track")}</a>
-          <a class="navbar__link" href="/#support">${t("nav.support")}</a>
+          <a class="navbar__link" href="#support">${t("nav.support")}</a>
         </nav>
 
         <div class="navbar__actions">
@@ -175,11 +170,6 @@ function renderHeader(root: HTMLElement): void {
           </a>
 
           ${themeToggle}
-
-          <button class="navbar__icon-btn navbar__lang" id="lang-btn" type="button"
-                  aria-label="${t("nav.language")}" title="${t("nav.language")}">
-            ${getLang() === "en" ? "বাংলা" : "EN"}
-          </button>
 
           <div class="account" id="account-area">${renderAccountArea()}</div>
 
@@ -363,12 +353,6 @@ function bindClicks(root: HTMLElement, signal: AbortSignal): void {
           if (icon) icon.textContent = next === "dark" ? "☼" : "☾";
           if (text) text.textContent = next === "dark" ? "LIGHT" : "DARK";
         });
-        return;
-      }
-
-      if (target.closest("#lang-btn") || target.closest("[data-lang-toggle]")) {
-        setLang(getLang() === "en" ? "bn" : "en");
-        mount();
         return;
       }
 
