@@ -13,21 +13,21 @@ type Story = {
 const stories: Story[] = [
   {
     kind: "controller", index: "01", title: "Control, uncovered.",
-    subtitle: "A closer look at every move.", image: "/showcase/controller.webp",
+    subtitle: "A closer look at every move.", image: "/showcase/controller.webp?v=showcase-1",
     alt: "GameSir G7 Pro Phantom Blade Zero controller", link: "/shop.html?category=controllers",
     labels: ["Precision sticks", "Control board", "Trigger system"],
     parts: ["left", "center", "right"],
   },
   {
     kind: "keyboard", index: "02", title: "Feel every key.",
-    subtitle: "The layers beneath the response.", image: "/showcase/keyboard.png",
+    subtitle: "The layers beneath the response.", image: "/showcase/keyboard.png?v=showcase-1",
     alt: "Concept illustration of a black mechanical gaming keyboard", link: "/shop.html?category=keyboards",
     labels: ["Keycaps", "Switch array", "Circuit layer"],
     parts: ["left", "center", "right"],
   },
   {
     kind: "mouse", index: "03", title: "Built for the flick.",
-    subtitle: "A closer look at speed and control.", image: "/showcase/mouse.png",
+    subtitle: "A closer look at speed and control.", image: "/showcase/mouse.png?v=showcase-1",
     alt: "Concept illustration of a black gaming mouse", link: "/shop.html?category=mice",
     labels: ["Click shell", "Scroll wheel", "Optical sensor"],
     parts: ["left", "center", "right"],
