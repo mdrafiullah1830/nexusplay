@@ -162,13 +162,11 @@ body[data-page="home"] .navbar__inner {
     right: 0;
   }
 
-  body[data-page="home"] .navbar__theme-btn,
-  body[data-page="shop"] .navbar__theme-btn {
+  .navbar__theme-btn {
     padding: 0.25rem;
   }
 
-  body[data-page="home"] .navbar__actions > .navbar__theme-btn,
-  body[data-page="shop"] .navbar__actions > .navbar__theme-btn {
+  .navbar__actions > .navbar__theme-btn {
     display: none;
   }
 }
