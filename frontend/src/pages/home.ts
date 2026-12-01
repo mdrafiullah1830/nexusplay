@@ -6,6 +6,7 @@ import { products as localProducts } from "../data/products";
 import { productCard } from "../components/productCard";
 import { api } from "../services/api";
 import type { Product, PagedResult } from "../types";
+import { initProductStories } from "../components/productStories";
 
 const REPO_IMAGE_ROOT = "https://ctrlzonebd-data.2251081204.workers.dev/images/product_images";
 
@@ -24,6 +25,7 @@ async function loadProducts(): Promise<Product[]> {
 }
 
 export async function initHomePage(): Promise<void> {
+  initProductStories();
   const video = document.querySelector<HTMLVideoElement>("#hero-video");
   if (video) {
     const syncVideoTheme = () => {
