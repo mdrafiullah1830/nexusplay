@@ -10,12 +10,12 @@ Status: in progress. Branch: `codex/wolverine-v4-3d-experience`.
 - Blender CLI is absent; no Blender app found in `/Applications`. Safari and Firefox are installed. Chromium/Chrome CLI is absent. Browser automation availability remains to be checked.
 - Existing `frontend/wolverine-v4-preview.html` is a photo/SVG scroll concept and does not meet the requested 3D standard.
 
-## Phase 1 — research (in progress)
+## Phase 1 — research (complete to available evidence)
 
-- Record only externally verified features and visible geometry from official Razer sources; distinguish approximate dimensions inferred from images from published measurements.
-- Inspect The Watch's public visual behavior, without copying code or assets.
-- Create `docs/3D-ASSET-MANIFEST.md` with source, rights, and verification status.
-- Search for licensed Wolverine V4 Pro CAD. If none is usable, generate an original exterior model using Blender Python.
+- Recorded verified features and visible geometry from Razer's product page, newsroom, gallery, and master guide. Published precision dimensions were not found.
+- Inspected The Watch in the browser: centered reveal, scale and orbit/macro transitions, horizontal component separation, labels, and inspection affordance. No code or assets copied.
+- Created `docs/3D-ASSET-MANIFEST.md` with source, rights, and verification status.
+- Searched for licensed Wolverine V4 Pro CAD; none with verifiable rights was found. Proceed with an original Blender exterior model.
 
 ## Phase 2 — modeling (pending)
 
@@ -49,11 +49,11 @@ Status: in progress. Branch: `codex/wolverine-v4-3d-experience`.
 
 ## Current blockers and decisions
 
-- Blender is not installed in the detected paths; investigate installation or existing executable before Phase 2.
-- No licensed CAD, official physical dimensions, or teardown rights verified yet. The model's exact tolerances and hidden internals cannot be claimed.
+- Blender was absent. Official Homebrew cask installation is in progress for Phase 2.
+- No licensed CAD, official physical dimensions, or teardown rights were verified. The model's exact tolerances and hidden internals cannot be claimed.
 - Browser test tooling and Chromium availability need confirmation.
 - Existing unrelated working-tree edits require selective staging and commits.
 
 ## Commit log
 
-- None yet. Each verified phase is committed separately; no deployment or push.
+- Phase 0: `f895089` — environment audit and execution plan.
