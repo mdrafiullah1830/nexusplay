@@ -60,4 +60,4 @@ Status: in progress. Branch: `codex/wolverine-v4-3d-experience`.
 
 - Phase 0: `f895089` — environment audit and execution plan.
 - Phase 1: `ee165fa` — verified references and asset rights.
-- Phase 2: no verified-phase commit. Prototype is retained for review and iteration.
+- Phase 2: no verified-phase commit. `f9a4a6f` retains the explicitly nonproduction prototype for review and iteration.
