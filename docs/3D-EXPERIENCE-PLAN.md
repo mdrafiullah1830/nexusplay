@@ -44,8 +44,9 @@ Status: implementation prototype under visual review. Branch: `codex/wolverine-v
 
 ## Phase 6 — optimization (implemented; device targets unverified)
 
-- Added a mobile geometry variant, lazy scene creation, pause outside the viewport, adaptive pixel ratio, pagehide disposal, reduced-motion and non-WebGL poster/editorial fallback. The browser reported 2,173,364 desktop bytes, 1,867,144 mobile bytes and a 16.7 ms average frame interval in one desktop test. This is an in-app browser observation, not a hardware-wide FPS guarantee. Vite's lazy Three.js chunk is 753 KB uncompressed / 206 KB gzip.
-- Loading-time benchmarking, GPU timing, and representative low-end mobile devices remain unverified.
+- Added a mobile geometry variant, lazy scene creation, pause outside the viewport, adaptive pixel ratio, pagehide disposal, reduced-motion and non-WebGL poster/editorial fallback. The current GLBs measure 2,174,184 desktop bytes and 1,866,924 mobile bytes. Vite's lazy Three.js chunk is about 754 KB uncompressed / 206 KB gzip.
+- In-app browser measurements on the development server showed desktop scene-ready time of about 1.5–2.3 s and mobile about 1.0 s, with local/cached asset transfers. Observed frame intervals varied from 16.7 to 30.3 ms while the browser was in the background. One desktop pass measured 22.5 ms (~44 FPS); one mobile pass measured 16.7 ms (~60 FPS). A later desktop pass measured only ~1.0 ms CPU time for `renderer.render` but a 30.3 ms frame interval, so browser scheduling may dominate. Adaptive resolution now uses render CPU time rather than background frame cadence. These numbers are not a hardware-wide FPS guarantee or a GPU benchmark.
+- GPU timing, cold network loading, and representative low-end mobile devices remain unverified.
 
 ## Phase 7 — verification (partial; visual accuracy gate failed)
 
@@ -67,3 +68,4 @@ Status: implementation prototype under visual review. Branch: `codex/wolverine-v
 - Phase 2: no verified-phase commit. `f9a4a6f` retains the explicitly nonproduction prototype for review and iteration.
 - Phase 2 iteration: `55ab28e` — revised editable model, exports and seven previews; still WIP because visual gate failed.
 - Phases 3–6 implementation checkpoint: `fa3951c` — WebGL scene, scroll timeline, conditional commerce integration, mobile assets and fallbacks; WIP because visual and live commerce gates remain open.
+- Phase 2 dimensional calibration: `5226a35` — official overall dimensions, measured model envelope, rebuilt previews and GLBs; still WIP because local detail is approximate.

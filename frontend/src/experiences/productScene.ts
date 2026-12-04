@@ -62,6 +62,7 @@ export class ProductScene {
   private ratio = 1;
   private isMobile = false;
   private frameSamples: number[] = [];
+  private renderSamples: number[] = [];
   private lastFrame = 0;
 
   constructor(host: HTMLElement, config: ProductSceneConfig) {
@@ -97,6 +98,7 @@ export class ProductScene {
 
   private async load(): Promise<void> {
     this.loading = true;
+    const loadStarted = performance.now();
     this.host.dataset.sceneStatus = "loading";
     const mobile = matchMedia("(max-width: 700px)").matches ||
       ((navigator as Navigator & { deviceMemory?: number }).deviceMemory ?? 8) <= 4;
@@ -114,6 +116,7 @@ export class ProductScene {
       renderer.toneMappingExposure = 0.72;
       this.ratio = Math.min(window.devicePixelRatio || 1, mobile ? 1.35 : 1.75);
       renderer.setPixelRatio(this.ratio);
+      this.host.dataset.renderPixelRatio = this.ratio.toFixed(2);
       this.canvasHost.append(renderer.domElement);
       renderer.domElement.setAttribute("aria-label", "Interactive 3D view of the Razer Wolverine V4 Pro controller");
       renderer.domElement.setAttribute("role", "img");
@@ -177,6 +180,8 @@ export class ProductScene {
       this.host.dataset.sceneStatus = "ready";
       const resource = performance.getEntriesByName(new URL(url, location.href).href)[0] as PerformanceResourceTiming | undefined;
       this.host.dataset.assetBytes = String(resource?.encodedBodySize ?? 0);
+      this.host.dataset.assetTransferMs = (resource?.duration ?? 0).toFixed(1);
+      this.host.dataset.sceneReadyMs = (performance.now() - loadStarted).toFixed(1);
       this.requestFrame();
     } catch (error) {
       console.error("Wolverine 3D scene failed to load", error);
@@ -254,18 +259,25 @@ export class ProductScene {
   private frame = (now: number): void => {
     this.frameId = 0;
     if (!this.visible || !this.renderer || !this.scene || !this.camera) return;
+    const renderStarted = performance.now();
     this.renderer.render(this.scene, this.camera);
+    this.renderSamples.push(performance.now() - renderStarted);
     if (this.lastFrame) {
       const delta = now - this.lastFrame;
       this.frameSamples.push(delta);
       if (this.frameSamples.length >= 60) {
         const average = this.frameSamples.reduce((a, b) => a + b, 0) / this.frameSamples.length;
+        const renderAverage = this.renderSamples.reduce((a, b) => a + b, 0) / this.renderSamples.length;
         this.host.dataset.averageFrameMs = average.toFixed(1);
-        if (average > 24 && this.ratio > 1) {
+        this.host.dataset.averageFrameFps = (1000 / average).toFixed(1);
+        this.host.dataset.averageRenderCpuMs = renderAverage.toFixed(1);
+        if (renderAverage > (this.isMobile ? 14 : 12) && this.ratio > 1) {
           this.ratio = Math.max(1, this.ratio - 0.2);
           this.renderer.setPixelRatio(this.ratio);
+          this.host.dataset.renderPixelRatio = this.ratio.toFixed(2);
         }
         this.frameSamples.length = 0;
+        this.renderSamples.length = 0;
       }
     }
     this.lastFrame = now;
