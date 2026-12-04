@@ -1,6 +1,6 @@
 # Wolverine V4 Pro 3D experience
 
-Status: in progress. Branch: `codex/wolverine-v4-3d-experience`.
+Status: implementation prototype under visual review. Branch: `codex/wolverine-v4-3d-experience`.
 
 ## Phase 0 — environment (complete)
 
@@ -17,43 +17,45 @@ Status: in progress. Branch: `codex/wolverine-v4-3d-experience`.
 - Created `docs/3D-ASSET-MANIFEST.md` with source, rights, and verification status.
 - Searched for licensed Wolverine V4 Pro CAD; none with verifiable rights was found. Proceed with an original Blender exterior model.
 
-## Phase 2 — modeling (prototype built; visual gate failed)
+## Phase 2 — modeling (iterated prototype; visual gate failed)
 
 - Ran official Apple Silicon Blender 5.3 from its locally cached disk image in background mode. `tools/model_wolverine_v4.py` reproducibly saved an editable `.blend`, a GLB, and seven preview views under `artifacts/wolverine-v4-prototype/`.
 - The GLB structurally contains 138 independently named nodes and nine materials, and is 1.7 MB. Faceplate, thumbstick caps, and four rear buttons are separate named components. The faceplate has actual control openings.
-- Inspected front, rear, side, perspective, macro, and exploded previews against official photography. The shell side profile, rear housing, trigger/bumper geometry, grip finish, and transparent under-faceplate layer remain materially inaccurate. Current GLB has no image textures; procedural Blender noise did not export. This is **not** an approved production model and is not in `frontend/public`.
-- Need a licensed production-quality CAD/mesh or a dimensioned multi-view reference/physical scan to reach the requested photorealistic accuracy without inventing unseen geometry. Continue detailed remodeling only after that asset gap is resolved.
+- Inspected front, rear, side, perspective, macro, and exploded previews against official photography. The shell side profile, rear housing, trigger/bumper geometry, grip finish, and transparent under-faceplate layer remain materially inaccurate. The first GLB had no image textures because Blender's procedural noise did not export.
+- A second background Blender run produced an editable `.blend`, a normal-map texture, desktop/mobile GLBs and all seven revised previews in `artifacts/wolverine-v4-revised/`. It adds contoured shell rings, molded underplate, rear grip panels and individually named rear buttons. The rear shading artifact was corrected. The shape and finish still differ substantially from official photography, especially the shell and trigger contours. This remains a **prototype**, not an approved production model.
+- Need a licensed production-quality CAD/mesh or dimensioned multi-view reference/physical scan to reach the requested photorealistic accuracy without inventing unseen geometry.
 
-## Phase 3 — graphics (pending)
+## Phase 3 — graphics (technical export verified; visual gate failed)
 
-- Export GLB desktop/mobile variants; inspect mesh names, materials, normals, and size.
-- Use PBR materials and controlled environment lighting. Compress geometry and textures where quality permits.
+- Exported GLB desktop/mobile variants at 2,173,364 and 1,867,144 bytes. Desktop has 145 named nodes, 10 PBR materials and one original 256×256 micro-normal image; mobile removes small detail geometry and has 65 nodes.
+- Added Three.js PMREM studio environment and controlled lights. In browser, the exported faceplate normal/UV combination rendered too bright; the scene now uses a calibrated PBR faceplate material. Meshopt/Draco compression is not yet necessary to meet the 5–10 MB target; texture/mesh fidelity is the binding constraint.
 
-## Phase 4 — animation (pending)
+## Phase 4 — animation (implemented and browser checked; visual polish remains)
 
-- Build one persistent scene with reversible scroll-bound camera and component transforms; no prerecorded primary presentation.
-- Sequence reveal, orbit, macro details, documented separation, inspection, and reassembly with synchronized copy.
+- Implemented one persistent Three.js scene with GSAP ScrollTrigger controlling reveal, full orbit, macro camera, magnetic faceplate, removable caps/rear buttons, and reassembly. Browser forward/reverse checks showed monotonic progress and correct active copy. A previous text crossfade overlap was removed.
+- The exploded composition and exact alignment still need a higher fidelity source model and visual approval.
 
-## Phase 5 — integration (pending)
+## Phase 5 — integration (code complete; live commerce verification pending)
 
-- Attach the dedicated experience only to the verified Wolverine product page. Preserve price, stock, quantity, cart, checkout, navigation, SEO, and responsive commerce layout.
-- Keep the scene controller reusable for future product assets and lazy-load on demand.
+- The product page conditionally loads the 3D section only for a Razer product named Wolverine V4 Pro. Existing product data remains the source for price, stock, cart and checkout; no commerce values were invented. The reusable `ProductScene` class and assets load on demand.
+- No Wolverine V4 Pro record is present in the local catalog, so end-to-end commerce behavior for that SKU cannot yet be exercised. A local QA page mounts the experience without creating a fake catalog entry. Existing unrelated edits in `product.ts` must be excluded from this feature commit.
 
-## Phase 6 — optimization (pending)
+## Phase 6 — optimization (implemented; device targets unverified)
 
-- Measure asset bytes, loading time, and FPS. Add adaptive pixel ratio, pause/dispose behavior, reduced-motion mode, and non-WebGL fallback.
+- Added a mobile geometry variant, lazy scene creation, pause outside the viewport, adaptive pixel ratio, pagehide disposal, reduced-motion and non-WebGL poster/editorial fallback. The browser reported 2,173,364 desktop bytes, 1,867,144 mobile bytes and a 16.7 ms average frame interval in one desktop test. This is an in-app browser observation, not a hardware-wide FPS guarantee. Vite's lazy Three.js chunk is 753 KB uncompressed / 206 KB gzip.
+- Loading-time benchmarking, GPU timing, and representative low-end mobile devices remain unverified.
 
-## Phase 7 — verification (pending)
+## Phase 7 — verification (partial; visual accuracy gate failed)
 
-- Build, inspect browser screenshots at major scroll checkpoints, verify reverse scrolling and commerce behavior, and test desktop/mobile on available engines.
-- Record actual measured FPS, size, and load time. Do not report target metrics as achieved without measurement.
+- `npm run build` passes with a non-failing Vite chunk-size warning. The in-app browser loaded the desktop and mobile GLBs with no console errors. Reveal, detail, component separation and reverse-scroll checkpoints were visually inspected at 1280×720 and 390×844. Mobile clipping and text overlap found in the first pass were fixed and rechecked.
+- Safari/WebKit, dedicated Chromium, production commerce data, reduced-motion emulation, screenshot artifact files and loading-time benchmark are still outstanding. A Safari check was attempted, then stopped when the user changed control of the app. Current imagery is visibly short of the requested photorealistic standard, so no production sign-off is claimed.
 
 ## Current blockers and decisions
 
 - Blender was absent from installed applications; the official Apple Silicon image was mounted from Homebrew's local cache and its CLI was executed successfully.
 - No licensed CAD, official physical dimensions, or complete unobstructed rear/side/under-faceplate references were verified. This blocks the stated photorealistic accuracy gate for the original procedural model.
-- The prototype GLB has no exported texture images and its rear/side/exploded previews are visibly below production quality. Do not integrate it as the primary experience.
-- Browser test tooling and Chromium availability need confirmation.
+- The revised prototype is available only in the feature branch for review; do not ship it as a photorealistic production model.
+- In-app browser testing was available. Safari/WebKit and a dedicated Chromium run are still unverified.
 - Existing unrelated working-tree edits require selective staging and commits.
 
 ## Commit log
@@ -61,3 +63,5 @@ Status: in progress. Branch: `codex/wolverine-v4-3d-experience`.
 - Phase 0: `f895089` — environment audit and execution plan.
 - Phase 1: `ee165fa` — verified references and asset rights.
 - Phase 2: no verified-phase commit. `f9a4a6f` retains the explicitly nonproduction prototype for review and iteration.
+- Phase 2 iteration: `55ab28e` — revised editable model, exports and seven previews; still WIP because visual gate failed.
+- Phases 3–6 implementation checkpoint: `fa3951c` — WebGL scene, scroll timeline, conditional commerce integration, mobile assets and fallbacks; WIP because visual and live commerce gates remain open.
