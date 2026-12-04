@@ -1,6 +1,6 @@
 # Wolverine V4 Pro 3D experience
 
-Status: implementation prototype under visual review. Branch: `codex/wolverine-v4-3d-experience`.
+Status: public 3D study deployed; production product experience remains under visual review. Branch: `codex/wolverine-v4-3d-experience`.
 
 ## Phase 0 — environment (complete)
 
@@ -57,7 +57,7 @@ Status: implementation prototype under visual review. Branch: `codex/wolverine-v
 
 - Blender was absent from installed applications; the official Apple Silicon image was mounted from Homebrew's local cache and its CLI was executed successfully.
 - No licensed CAD, detailed dimensional drawing, or complete unobstructed rear/side/under-faceplate references were verified. Official approximate overall dimensions are now recorded, but they alone do not resolve the photorealistic accuracy gate.
-- The revised prototype is available only in the feature branch for review; do not ship it as a photorealistic production model.
+- The dimensioned prototype is now available as a clearly labeled, noindex [public 3D study](https://ctrlzonebd.com/wolverine-v4-3d.html). Do not present it as an approved photorealistic product model or saleable listing.
 - In-app browser testing was available. Safari/WebKit and a dedicated Chromium run are still unverified.
 - Existing unrelated working-tree edits require selective staging and commits.
 
@@ -69,3 +69,10 @@ Status: implementation prototype under visual review. Branch: `codex/wolverine-v
 - Phase 2 iteration: `55ab28e` — revised editable model, exports and seven previews; still WIP because visual gate failed.
 - Phases 3–6 implementation checkpoint: `fa3951c` — WebGL scene, scroll timeline, conditional commerce integration, mobile assets and fallbacks; WIP because visual and live commerce gates remain open.
 - Phase 2 dimensional calibration: `5226a35` — official overall dimensions, measured model envelope, rebuilt previews and GLBs; still WIP because local detail is approximate.
+
+## Live release — 2026-12-04
+
+- User authorized a live update. Prepared a clean worktree from production `main` to exclude unrelated local changes. Release commit `cde554e` contains only 11 scoped frontend files.
+- PR [#10](https://github.com/mdrafiullah1830/nexusplay/pull/10) passed GitHub frontend and backend build/test jobs and was squash-merged as `aee08c8`.
+- The [public study](https://ctrlzonebd.com/wolverine-v4-3d.html) and desktop GLB returned HTTP 200. Live browser loaded the 2,174,184-byte desktop asset and 1,866,924-byte mobile asset with no console errors. Forward progress reached 0.909, then reversed to 0 with the expected reassembly/reveal copy.
+- The store still has no verified Wolverine V4 Pro price or stock record. The standalone page links to the existing catalog and states that product availability is pending; the product-page integration activates only when the real SKU is listed. Visual fidelity and device performance targets remain unapproved.
