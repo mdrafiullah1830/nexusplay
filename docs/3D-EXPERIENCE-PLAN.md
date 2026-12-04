@@ -12,7 +12,7 @@ Status: implementation prototype under visual review. Branch: `codex/wolverine-v
 
 ## Phase 1 — research (complete to available evidence)
 
-- Recorded verified features and visible geometry from Razer's product page, newsroom, gallery, and master guide. Published precision dimensions were not found.
+- Recorded verified features and visible geometry from Razer's product page, newsroom, gallery, and master guide. A follow-up found approximate overall dimensions (156.7 × 105.7 × 65 mm) on Razer's Brazil technical specifications; no dimensioned drawing or detailed control measurements are published there.
 - Inspected The Watch in the browser: centered reveal, scale and orbit/macro transitions, horizontal component separation, labels, and inspection affordance. No code or assets copied.
 - Created `docs/3D-ASSET-MANIFEST.md` with source, rights, and verification status.
 - Searched for licensed Wolverine V4 Pro CAD; none with verifiable rights was found. Proceed with an original Blender exterior model.
@@ -23,6 +23,8 @@ Status: implementation prototype under visual review. Branch: `codex/wolverine-v
 - The GLB structurally contains 138 independently named nodes and nine materials, and is 1.7 MB. Faceplate, thumbstick caps, and four rear buttons are separate named components. The faceplate has actual control openings.
 - Inspected front, rear, side, perspective, macro, and exploded previews against official photography. The shell side profile, rear housing, trigger/bumper geometry, grip finish, and transparent under-faceplate layer remain materially inaccurate. The first GLB had no image textures because Blender's procedural noise did not export.
 - A second background Blender run produced an editable `.blend`, a normal-map texture, desktop/mobile GLBs and all seven revised previews in `artifacts/wolverine-v4-revised/`. It adds contoured shell rings, molded underplate, rear grip panels and individually named rear buttons. The rear shading artifact was corrected. The shape and finish still differ substantially from official photography, especially the shell and trigger contours. This remains a **prototype**, not an approved production model.
+- A third run in `artifacts/wolverine-v4-dimensioned/` adjusted the exterior envelope to Razer's approximate published dimensions without scaling circular controls. Blender measured 3.728 × 2.5307 × 1.5456 scene units, yielding width/length 0.6788 and height/length 0.4146 versus official ratios 0.6745 and 0.4148. The overall envelope is close, but local surface detail and component placements are still approximations.
+- The dimensioned model now supplies the feature branch's desktop/mobile public GLBs and poster. Browser smoke testing loaded both assets without console errors; they measure 2,174,184 and 1,866,924 bytes. The seven previews remain in the editable artifact folder.
 - Need a licensed production-quality CAD/mesh or dimensioned multi-view reference/physical scan to reach the requested photorealistic accuracy without inventing unseen geometry.
 
 ## Phase 3 — graphics (technical export verified; visual gate failed)
@@ -38,7 +40,7 @@ Status: implementation prototype under visual review. Branch: `codex/wolverine-v
 ## Phase 5 — integration (code complete; live commerce verification pending)
 
 - The product page conditionally loads the 3D section only for a Razer product named Wolverine V4 Pro. Existing product data remains the source for price, stock, cart and checkout; no commerce values were invented. The reusable `ProductScene` class and assets load on demand.
-- No Wolverine V4 Pro record is present in the local catalog, so end-to-end commerce behavior for that SKU cannot yet be exercised. A local QA page mounts the experience without creating a fake catalog entry. Existing unrelated edits in `product.ts` must be excluded from this feature commit.
+- No Wolverine V4 Pro record is present in the local seed catalog or the public production catalog API: `GET https://api.ctrlzonebd.com/api/products` returned 22 items on 2026-12-04, with no Wolverine entry. End-to-end commerce behavior for that SKU cannot yet be exercised. A local QA page mounts the experience without creating a fake catalog entry. Existing unrelated edits in `product.ts` were excluded from the feature commit. Do not create a saleable SKU until the store supplies its own price and stock state.
 
 ## Phase 6 — optimization (implemented; device targets unverified)
 
@@ -53,7 +55,7 @@ Status: implementation prototype under visual review. Branch: `codex/wolverine-v
 ## Current blockers and decisions
 
 - Blender was absent from installed applications; the official Apple Silicon image was mounted from Homebrew's local cache and its CLI was executed successfully.
-- No licensed CAD, official physical dimensions, or complete unobstructed rear/side/under-faceplate references were verified. This blocks the stated photorealistic accuracy gate for the original procedural model.
+- No licensed CAD, detailed dimensional drawing, or complete unobstructed rear/side/under-faceplate references were verified. Official approximate overall dimensions are now recorded, but they alone do not resolve the photorealistic accuracy gate.
 - The revised prototype is available only in the feature branch for review; do not ship it as a photorealistic production model.
 - In-app browser testing was available. Safari/WebKit and a dedicated Chromium run are still unverified.
 - Existing unrelated working-tree edits require selective staging and commits.

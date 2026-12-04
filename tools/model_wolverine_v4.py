@@ -130,11 +130,12 @@ def cube(name, loc, scale, material, bevel=0.04):
 
 def poly_solid(name, xy, z_low, z_high, material, bevel=0.04):
     n = len(xy)
+    silhouette_y = 1.15 if name.startswith(("02_Rear_shell", "06_")) else 1.3
     verts = [
-        (x * 0.8, y * 1.3, z_low - (0.10 * abs(x) / 2.33 + 0.025 * max(0, -y)) if "chassis" in name.lower() else z_low)
+        (x * 0.8, y * silhouette_y, z_low - (0.10 * abs(x) / 2.33 + 0.025 * max(0, -y)) if "chassis" in name.lower() else z_low)
         for x, y in xy
     ] + [
-        (x * 0.8, y * 1.3, z_high + (0.055 * max(0, 1 - (x / 2.3) ** 2) * max(0, 1 - (y / 1.5) ** 2) if "chassis" in name.lower() else 0))
+        (x * 0.8, y * silhouette_y, z_high + (0.055 * max(0, 1 - (x / 2.3) ** 2) * max(0, 1 - (y / 1.5) ** 2) if "chassis" in name.lower() else 0))
         for x, y in xy
     ]
     faces = [tuple(reversed(range(n))), tuple(range(n, 2 * n))]
@@ -160,7 +161,7 @@ def organic_chassis(name, xy, material):
     for z, radial_scale in profile:
         for x, y in xy:
             verts.append((x * 0.8 * radial_scale,
-                          y * 1.3 * radial_scale,
+                          y * 1.15 * radial_scale,
                           z))
     faces = [tuple(reversed(range(n)))]
     for ring_index in range(len(profile) - 1):
@@ -233,7 +234,7 @@ def smooth_loop(points, steps=4):
 outline = smooth_loop([(-1.25, 0.64), (-1.52, 0.62), (-1.80, 0.51), (-1.96, 0.29), (-2.10, -0.10), (-2.27, -0.55), (-2.33, -0.88), (-2.25, -1.13), (-2.10, -1.28), (-1.89, -1.24), (-1.65, -1.02), (-1.44, -0.84), (-1.10, -0.75), (-0.58, -0.78), (0, -0.80), (0.58, -0.78), (1.10, -0.75), (1.44, -0.84), (1.65, -1.02), (1.89, -1.24), (2.10, -1.28), (2.25, -1.13), (2.33, -0.88), (2.27, -0.55), (2.10, -0.10), (1.96, 0.29), (1.80, 0.51), (1.52, 0.62), (1.25, 0.64), (0.72, 0.58), (0, 0.55), (-0.72, 0.58)])
 organic_chassis("01_Main_chassis_visible_exterior", outline, shell)
 poly_solid("02_Rear_shell", [(x * 0.985, y * 0.98) for x, y in outline], -0.72, -0.60, back, 0.10)
-curve_line("03_Perimeter_parting_seam", [(x * 0.995, y * 0.995, -0.58 - 0.08 * abs(x) / 2.33) for x, y in outline], 0.009, seam, True)
+curve_line("03_Perimeter_parting_seam", [(x * 0.8 * 0.995, y * 1.15 * 0.995, -0.58 - 0.08 * abs(x) / 2.33) for x, y in outline], 0.009, seam, True, False)
 
 # The real magnetic faceplate has several apertures. This independently animated
 # central contour avoids depicting unverified latches or internal framing.
@@ -288,7 +289,7 @@ for side, sign in [("L", -1), ("R", 1)]:
     for j in range(13):
         y = -1.10 + j * 0.065
         x = sign * (1.92 + 0.12 * math.sin((j / 12) * math.pi))
-        curve_line(f"07_{side}_grip_microgroove_{j:02}", [(x - sign * 0.09, y, -0.866), (x + sign * 0.10, y + 0.018, -0.866)], 0.002, ring)
+        curve_line(f"07_{side}_grip_microgroove_{j:02}", [(x * 0.8 - sign * 0.09, y * 1.15, -0.866), (x * 0.8 + sign * 0.10, (y + 0.018) * 1.15, -0.866)], 0.002, ring, False, False)
 
 # Thumbstick sockets and removable caps. Off-axis Xbox layout is intentional.
 for name, x, y in [("Left", -1.13, 0.05), ("Right", 0.79, -0.39)]:
@@ -350,6 +351,15 @@ for side, sign in [("L", -1), ("R", 1)]:
 
 cube("71_Rear_nameplate", (0, -0.07, -0.76), (1.18, 0.37, 0.018), seam, 0.025)
 
+# Razer's published overall dimensions are approximately 156.7 × 105.7 ×
+# 65 mm. The front silhouette is shaped to that width/length ratio without
+# turning circular controls into ellipses. Increase only depth for the 65 mm
+# envelope; small feature positions remain visually estimated from imagery.
+for o in bpy.data.objects:
+    if o.type in {"MESH", "CURVE", "FONT"}:
+        o.location.z *= 1.09
+        o.scale.z *= 1.09
+
 # Render helpers are excluded from GLB export.
 def camera(name, location, target=(0, -0.25, 0)):
     bpy.ops.object.camera_add(location=location)
@@ -405,6 +415,7 @@ cameras = {
 }
 
 # Save the editable scene before render/export. Component names and materials persist.
+bpy.context.preferences.filepaths.save_version = 0
 bpy.ops.wm.save_as_mainfile(filepath=str(OUT / "wolverine-v4-pro.blend"))
 
 render_dir = OUT / "previews"

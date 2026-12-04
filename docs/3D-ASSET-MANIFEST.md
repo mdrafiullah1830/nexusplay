@@ -1,6 +1,6 @@
 # Wolverine V4 Pro reference and asset manifest
 
-Research date: 2026-12-03. `Verified` means the cited page explicitly supports the statement, not that a shipped asset is licensed.
+Research updated: 2026-12-04. `Verified` means the cited page explicitly supports the statement, not that a shipped asset is licensed.
 
 | Item | Source | Rights / intended use | Verification |
 | --- | --- | --- | --- |
@@ -14,8 +14,8 @@ Research date: 2026-12-03. `Verified` means the cited page explicitly supports t
 | User guide / component diagrams | [Razer Wolverine V4 Pro guide mirror](https://files.bbystatic.com/ibY0tWgPydIZnvqXHT6Fag%3D%3D/3a9b2803-4a69-4682-91e5-57cb4f6ac28e.pdf) | Reference only; guide expressly grants no IP license | Text and visual descriptions inspected: front/rear diagrams identify USB-C top, 3.5 mm port bottom, central controls, trigger stop switches, M1–M6 positions, bumpers, and triggers. Exact geometry remains unverified. |
 | Reference experience | [The Watch by 60fps](https://thewatch.60fps.fr/) | Interaction study only; no code, imagery, or assets reused | Browser observed centered reveal, camera orbit/macro, horizontally separated component array, labels, and click-to-explore prompt. |
 | Existing local preview | `frontend/wolverine-v4-preview.html` | Repository-owned status unknown; **not** a source for final model | Existing photo/SVG concept; fails real-time 3D requirement. |
-| Licensed CAD / mesh | No verified source found | None available for reuse | Search did not establish a model with sufficient license and provenance. |
-| Physical dimensions | No official dimensioned drawing found | Do not present inferred dimensions as specifications | Unverified. A retailer reports approximate 156.7 × 105.7 × 65 mm; exclude from precise modeling claims until corroborated. |
+| Licensed CAD / mesh | No verified source found on Sketchfab, CGTrader, TurboSquid, Printables or MakerWorld | None available for reuse | Focused search on 2026-12-04 found no Wolverine V4 Pro asset with verifiable provenance and reuse terms. |
+| Overall physical dimensions | [Official Razer Brazil technical specifications](https://www.razer.com/br-pt/console-controllers/razer-wolverine-v4-pro/RZ06-06060100-R3U1?specs=1) | Factual dimension reference only | Verified approximate length 156.7 mm, width 105.7 mm and height 65 mm. No dimensioned drawing, button locations, radii or tolerances provided. |
 | Teardown / hidden hardware | No verified authorized teardown reference found | Do not depict or label hidden internals | Unverified; exploded view limited to documented exterior/removable elements. |
 
 ## Modeling constraints
