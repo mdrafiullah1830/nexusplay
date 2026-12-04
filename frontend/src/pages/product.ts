@@ -239,6 +239,7 @@ function mount(product: Product): void {
 
   const save = product.oldPrice - product.price;
   const disabled = product.stock === "out-of-stock";
+  const isWolverineV4Pro = /^razer$/i.test(product.brand.trim()) && /\bwolverine\s*v4\s*pro\b/i.test(product.name);
   let selectedColour: string | undefined = product.colours?.length ? product.colours[0] : undefined;
   let qty = 1;
 
@@ -252,7 +253,7 @@ function mount(product: Product): void {
       <a href="/">Home</a> / <a href="/shop.html">Shop</a> / <span>${escapeHtml(product.brand)}</span>
     </div>
 
-    <div class="container pd-layout">
+    <div class="container pd-layout" ${isWolverineV4Pro ? 'id="product-purchase"' : ""}>
       ${galleryHtml(product)}
 
       <div class="pd-info">
@@ -314,6 +315,8 @@ function mount(product: Product): void {
         }
       </div>
     </div>
+
+    ${isWolverineV4Pro ? '<div id="wolverine-experience-placeholder"></div>' : ""}
 
     <div class="container pd-specs">
       <h2 class="pd-section-title">Specifications</h2>
@@ -402,4 +405,13 @@ function mount(product: Product): void {
 
   const addToCartBtn = document.getElementById("add-to-cart");
   addToCartBtn?.parentElement?.appendChild(wishlistBtn);
+
+  if (isWolverineV4Pro) {
+    const placeholder = root.querySelector<HTMLElement>("#wolverine-experience-placeholder");
+    if (placeholder) {
+      void import("../experiences/wolverine")
+        .then(({ mountWolverineExperience }) => mountWolverineExperience(placeholder))
+        .catch((error: unknown) => console.error("Wolverine experience failed to initialize", error));
+    }
+  }
 }

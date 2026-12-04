@@ -32,6 +32,7 @@ export default defineConfig({
         privacy: page("privacy"),
         dataDeletion: page("data-deletion"),
         admin: page("admin"),
+        wolverine3D: page("wolverine-v4-3d"),
       },
     },
   },
