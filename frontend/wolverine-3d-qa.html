@@ -1,0 +1,17 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Wolverine V4 Pro — 3D QA</title>
+  <style>html,body{margin:0;background:#050806;color:#fff;font-family:Arial,sans-serif}</style>
+</head>
+<body>
+  <div id="wolverine-experience-placeholder"></div>
+  <div id="product-purchase" style="padding:50px;text-align:center">End of scroll test</div>
+  <script type="module">
+    import { mountWolverineExperience } from "/src/experiences/wolverine.ts";
+    mountWolverineExperience(document.getElementById("wolverine-experience-placeholder"));
+  </script>
+</body>
+</html>
