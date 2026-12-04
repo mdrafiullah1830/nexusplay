@@ -6,6 +6,7 @@ Reference geometry is approximate; no hidden hardware is depicted.
 
 import argparse
 import math
+import random
 import sys
 from pathlib import Path
 
@@ -27,6 +28,31 @@ bpy.ops.object.select_all(action="SELECT")
 bpy.ops.object.delete(use_global=False)
 
 
+def make_micro_normal():
+    """Original deterministic fine-grain normal map shared by polymer materials."""
+    width = height = 256
+    rng = random.Random(4604)
+    noise = [[rng.random() for _ in range(width)] for _ in range(height)]
+    pixels = []
+    for y in range(height):
+        for x in range(width):
+            dx = (noise[y][(x + 1) % width] - noise[y][(x - 1) % width]) * 0.12
+            dy = (noise[(y + 1) % height][x] - noise[(y - 1) % height][x]) * 0.12
+            length = math.sqrt(dx * dx + dy * dy + 1)
+            pixels.extend((0.5 - dx / (2 * length), 0.5 - dy / (2 * length),
+                           0.5 + 1 / (2 * length), 1))
+    img = bpy.data.images.new("Original polymer micrograin normal", width, height)
+    img.pixels = pixels
+    img.colorspace_settings.name = "Non-Color"
+    img.filepath_raw = str(OUT / "polymer-micro-normal.png")
+    img.file_format = "PNG"
+    img.save()
+    return img
+
+
+MICRO_NORMAL = make_micro_normal()
+
+
 def mat(name, color, metallic=0, roughness=0.5, emissive=None):
     m = bpy.data.materials.new(name)
     m.diffuse_color = (*color, 1)
@@ -36,14 +62,12 @@ def mat(name, color, metallic=0, roughness=0.5, emissive=None):
     p.inputs["Metallic"].default_value = metallic
     p.inputs["Roughness"].default_value = roughness
     if roughness >= 0.3:
-        noise = m.node_tree.nodes.new("ShaderNodeTexNoise")
-        noise.inputs["Scale"].default_value = 120
-        noise.inputs["Detail"].default_value = 2
-        bump = m.node_tree.nodes.new("ShaderNodeBump")
-        bump.inputs["Strength"].default_value = 0.13
-        bump.inputs["Distance"].default_value = 0.008
-        m.node_tree.links.new(noise.outputs["Fac"], bump.inputs["Height"])
-        m.node_tree.links.new(bump.outputs["Normal"], p.inputs["Normal"])
+        tex = m.node_tree.nodes.new("ShaderNodeTexImage")
+        tex.image = MICRO_NORMAL
+        normal = m.node_tree.nodes.new("ShaderNodeNormalMap")
+        normal.inputs["Strength"].default_value = 0.28 if roughness > 0.7 else 0.15
+        m.node_tree.links.new(tex.outputs["Color"], normal.inputs["Color"])
+        m.node_tree.links.new(normal.outputs["Normal"], p.inputs["Normal"])
     if emissive:
         p.inputs["Emission Color"].default_value = (*emissive, 1)
         p.inputs["Emission Strength"].default_value = 0.35
@@ -53,6 +77,9 @@ def mat(name, color, metallic=0, roughness=0.5, emissive=None):
 shell = mat("Graphite polymer / satin", (0.010, 0.013, 0.016), 0.04, 0.52)
 back = mat("Rear polymer / fine matte", (0.007, 0.009, 0.011), 0.03, 0.71)
 face = mat("Magnetic faceplate / charcoal", (0.016, 0.020, 0.024), 0.12, 0.43)
+underplate = mat("Smoked molded layer below faceplate", (0.075, 0.086, 0.090), 0.08, 0.27)
+underplate.node_tree.nodes["Principled BSDF"].inputs["Alpha"].default_value = 0.67
+underplate.surface_render_method = "DITHERED"
 grip = mat("Textured grip / dark", (0.006, 0.008, 0.009), 0.01, 0.84)
 rubber = mat("Thumbstick rubber", (0.005, 0.006, 0.007), 0.0, 0.90)
 button = mat("PBT button / satin", (0.019, 0.022, 0.025), 0.01, 0.57)
@@ -104,7 +131,7 @@ def cube(name, loc, scale, material, bevel=0.04):
 def poly_solid(name, xy, z_low, z_high, material, bevel=0.04):
     n = len(xy)
     verts = [
-        (x * 0.8, y * 1.3, z_low - (0.10 * abs(x) / 2.33 + 0.025 * max(0, -y)) if "shell" in name.lower() or "chassis" in name.lower() else z_low)
+        (x * 0.8, y * 1.3, z_low - (0.10 * abs(x) / 2.33 + 0.025 * max(0, -y)) if "chassis" in name.lower() else z_low)
         for x, y in xy
     ] + [
         (x * 0.8, y * 1.3, z_high + (0.055 * max(0, 1 - (x / 2.3) ** 2) * max(0, 1 - (y / 1.5) ** 2) if "chassis" in name.lower() else 0))
@@ -122,6 +149,37 @@ def poly_solid(name, xy, z_low, z_high, material, bevel=0.04):
     o = bpy.data.objects.new(name, mesh)
     bpy.context.collection.objects.link(o)
     return finish(o, material, bevel)
+
+
+def organic_chassis(name, xy, material):
+    """Contoured shell rings; avoids a constant-thickness slab side profile."""
+    profile = [(-0.69, 0.86), (-0.64, 0.96), (-0.44, 1.00),
+               (-0.16, 1.00), (0.07, 0.97), (0.14, 0.89)]
+    n = len(xy)
+    verts = []
+    for z, radial_scale in profile:
+        for x, y in xy:
+            verts.append((x * 0.8 * radial_scale,
+                          y * 1.3 * radial_scale,
+                          z))
+    faces = [tuple(reversed(range(n)))]
+    for ring_index in range(len(profile) - 1):
+        for i in range(n):
+            nxt = (i + 1) % n
+            a = ring_index * n
+            b = (ring_index + 1) * n
+            faces.append((a + i, a + nxt, b + nxt, b + i))
+    faces.append(tuple((len(profile) - 1) * n + i for i in range(n)))
+    mesh = bpy.data.meshes.new(name + " mesh")
+    mesh.from_pydata(verts, [], faces)
+    mesh.update()
+    uv = mesh.uv_layers.new(name="Shell UV")
+    for loop in mesh.loops:
+        v = mesh.vertices[loop.vertex_index].co
+        uv.data[loop.index].uv = (v.x / 4 + 0.5, v.y / 3 + 0.5)
+    obj = bpy.data.objects.new(name, mesh)
+    bpy.context.collection.objects.link(obj)
+    return finish(obj, material, 0.035)
 
 
 def curve_line(name, pts, radius, material, closed=False, rescale=True):
@@ -173,7 +231,7 @@ def smooth_loop(points, steps=4):
 
 # Approximately symmetric silhouette based on Razer's front/rear guide diagrams.
 outline = smooth_loop([(-1.25, 0.64), (-1.52, 0.62), (-1.80, 0.51), (-1.96, 0.29), (-2.10, -0.10), (-2.27, -0.55), (-2.33, -0.88), (-2.25, -1.13), (-2.10, -1.28), (-1.89, -1.24), (-1.65, -1.02), (-1.44, -0.84), (-1.10, -0.75), (-0.58, -0.78), (0, -0.80), (0.58, -0.78), (1.10, -0.75), (1.44, -0.84), (1.65, -1.02), (1.89, -1.24), (2.10, -1.28), (2.25, -1.13), (2.33, -0.88), (2.27, -0.55), (2.10, -0.10), (1.96, 0.29), (1.80, 0.51), (1.52, 0.62), (1.25, 0.64), (0.72, 0.58), (0, 0.55), (-0.72, 0.58)])
-poly_solid("01_Main_chassis_visible_exterior", outline, -0.61, 0.13, shell, 0.15)
+organic_chassis("01_Main_chassis_visible_exterior", outline, shell)
 poly_solid("02_Rear_shell", [(x * 0.985, y * 0.98) for x, y in outline], -0.72, -0.60, back, 0.10)
 curve_line("03_Perimeter_parting_seam", [(x * 0.995, y * 0.995, -0.58 - 0.08 * abs(x) / 2.33) for x, y in outline], 0.009, seam, True)
 
@@ -181,6 +239,7 @@ curve_line("03_Perimeter_parting_seam", [(x * 0.995, y * 0.995, -0.58 - 0.08 * a
 # central contour avoids depicting unverified latches or internal framing.
 face_outline = smooth_loop([(-1.55, 0.52), (-1.01, 0.50), (-0.56, 0.42), (0, 0.39), (0.56, 0.42), (1.01, 0.50), (1.55, 0.52), (1.75, 0.38), (1.82, 0.09), (1.66, -0.38), (1.36, -0.63), (0.96, -0.61), (0.47, -0.68), (0, -0.69), (-0.47, -0.68), (-0.96, -0.61), (-1.36, -0.63), (-1.66, -0.38), (-1.82, 0.09), (-1.75, 0.38)])
 faceplate = poly_solid("04_Magnetic_faceplate", face_outline, 0.135, 0.19, face, 0)
+clear_layer = poly_solid("04b_Visible_smoked_underplate", face_outline, 0.122, 0.134, underplate, 0)
 
 # Cut real openings through the magnetic faceplate instead of letting buttons
 # intersect a solid slab. The cuts reveal only the verified exterior chassis.
@@ -190,34 +249,46 @@ apertures += [(x, y, 0.125) for x, y in
               [(1.34, 0.18), (1.62, -0.06), (1.34, -0.31), (1.06, -0.06)]]
 apertures += [(x, y, 0.09) for x, y in
               [(-0.31, -0.015), (0.31, -0.015), (0, -0.26), (0, -0.51)]]
-for i, (x, y, radius) in enumerate(apertures):
-    bpy.ops.mesh.primitive_cylinder_add(vertices=48, radius=radius * 0.82, depth=0.4,
-                                        location=(x * 0.8, y * 1.3, 0.17))
-    cutter = bpy.context.object
-    cutter.name = f"Temporary_faceplate_aperture_{i:02}"
-    mod = faceplate.modifiers.new(f"Aperture_{i:02}", "BOOLEAN")
-    mod.operation = "DIFFERENCE"
-    mod.solver = "EXACT"
-    mod.object = cutter
-    cutter.select_set(False)
-    faceplate.select_set(True)
-    bpy.context.view_layer.objects.active = faceplate
-    bpy.ops.object.modifier_apply(modifier=mod.name)
-    bpy.data.objects.remove(cutter, do_unlink=True)
-bevel_mod = faceplate.modifiers.new("Faceplate edge fillets", "BEVEL")
-bevel_mod.width = 0.018
-bevel_mod.segments = 3
-faceplate.modifiers.new("Faceplate normals", "WEIGHTED_NORMAL")
+for layer in (faceplate, clear_layer):
+    for i, (x, y, radius) in enumerate(apertures):
+        bpy.ops.mesh.primitive_cylinder_add(vertices=48, radius=radius * 0.82, depth=0.4,
+                                            location=(x * 0.8, y * 1.3, 0.17))
+        cutter = bpy.context.object
+        cutter.name = f"Temporary_aperture_{i:02}"
+        mod = layer.modifiers.new(f"Aperture_{i:02}", "BOOLEAN")
+        mod.operation = "DIFFERENCE"
+        mod.solver = "EXACT"
+        mod.object = cutter
+        cutter.select_set(False)
+        layer.select_set(True)
+        bpy.context.view_layer.objects.active = layer
+        bpy.ops.object.modifier_apply(modifier=mod.name)
+        bpy.data.objects.remove(cutter, do_unlink=True)
+    bevel_mod = layer.modifiers.new("Opening edge fillets", "BEVEL")
+    bevel_mod.width = 0.013 if layer == clear_layer else 0.018
+    bevel_mod.segments = 3
+    layer.modifiers.new("Surface normals", "WEIGHTED_NORMAL")
 curve_line("05_Faceplate_border", [(x, y, 0.192) for x, y in face_outline], 0.009, ring, True)
+
+for i, (x, y) in enumerate([(-1.56, 0.36), (-0.62, 0.29), (0.62, 0.29),
+                            (1.56, 0.36), (-1.46, -0.48), (1.46, -0.48)]):
+    cylinder(f"05b_Visible_underplate_fastener_{i:02}", (x, y, 0.146),
+             0.026, 0.012, ring, 24, 0.004)
 
 for side, sign in [("L", -1), ("R", 1)]:
     # Molded, rubberized grip islands on the back. Fine lines imply texture without
     # relying on a copyrighted texture map.
-    uv_sphere(f"06_{side}_grip_overlay", (sign * 1.91, -0.70, -0.75), (0.33, 0.56, 0.027), grip)
+    panel = smooth_loop([(sign * x, y) for x, y in
+                         [(1.47, -0.39), (1.73, -0.33), (2.02, -0.51),
+                          (2.22, -0.91), (2.13, -1.20), (1.91, -1.24),
+                          (1.72, -1.02), (1.52, -0.80)]])
+    if sign < 0:
+        panel.reverse()
+    poly_solid(f"06_{side}_grip_overlay", panel, -0.86, -0.81, grip, 0.02)
     for j in range(13):
         y = -1.10 + j * 0.065
         x = sign * (1.92 + 0.12 * math.sin((j / 12) * math.pi))
-        curve_line(f"07_{side}_grip_microgroove_{j:02}", [(x - sign * 0.09, y, -0.777), (x + sign * 0.10, y + 0.018, -0.777)], 0.002, ring)
+        curve_line(f"07_{side}_grip_microgroove_{j:02}", [(x - sign * 0.09, y, -0.866), (x + sign * 0.10, y + 0.018, -0.866)], 0.002, ring)
 
 # Thumbstick sockets and removable caps. Off-axis Xbox layout is intentional.
 for name, x, y in [("Left", -1.13, 0.05), ("Right", 0.79, -0.39)]:
@@ -273,13 +344,11 @@ headset_port.rotation_euler[0] = math.pi / 2
 
 for side, sign in [("L", -1), ("R", 1)]:
     for j in range(2):
-        y = -0.25 - j * 0.38
-        x = sign * (1.42 + j * 0.32)
-        o = cube(f"70_{side}_M{3 + j if sign < 0 else 5 + j}_removable_rear_button", (x, y, -0.83), (0.45, 0.18, 0.12), button, 0.04)
-        o.rotation_euler[2] = sign * (0.35 if j == 0 else 0.48)
+        x = sign * (1.54 + j * 0.27)
+        o = cube(f"70_{side}_M{3 + j if sign < 0 else 5 + j}_removable_rear_button", (x, -0.73, -0.91), (0.17, 0.42, 0.11), button, 0.035)
+        o.rotation_euler[2] = sign * (0.10 if j == 0 else 0.18)
 
-rear_word = legend("71_Rear_brand_mark", "RAZER", (0, -0.16, -0.755), 0.11, ring)
-rear_word.rotation_euler[1] = math.pi
+cube("71_Rear_nameplate", (0, -0.07, -0.76), (1.18, 0.37, 0.018), seam, 0.025)
 
 # Render helpers are excluded from GLB export.
 def camera(name, location, target=(0, -0.25, 0)):
@@ -379,4 +448,10 @@ for o in bpy.data.objects:
     o.select_set(o.type in {"MESH", "CURVE", "FONT"} and not o.name.startswith("Preview_"))
 bpy.context.view_layer.objects.active = next(o for o in bpy.data.objects if o.select_get())
 bpy.ops.export_scene.gltf(filepath=str(OUT / "wolverine-v4-pro.glb"), export_format="GLB", use_selection=True, export_apply=True)
+for o in bpy.data.objects:
+    if o.select_get() and any(detail in o.name for detail in
+                              ("rim_texture", "grip_microgroove", "Visible_underplate_fastener")):
+        o.select_set(False)
+bpy.context.view_layer.objects.active = next(o for o in bpy.data.objects if o.select_get())
+bpy.ops.export_scene.gltf(filepath=str(OUT / "wolverine-v4-pro-mobile.glb"), export_format="GLB", use_selection=True, export_apply=True)
 print("MODEL_OUTPUT", OUT)
