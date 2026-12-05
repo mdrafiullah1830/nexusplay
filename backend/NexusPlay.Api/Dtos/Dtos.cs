@@ -24,4 +24,5 @@ public record PlaceOrderRequest(
     decimal? ExpectedTotal = null);
 
 public record TrackRequest(string OrderNo, string Phone);
+public record BkashSubmissionRequest(string Phone, string TransactionId);
 public record StatusUpdateRequest(string Status, string? Note);
