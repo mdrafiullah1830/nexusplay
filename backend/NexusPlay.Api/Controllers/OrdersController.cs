@@ -68,9 +68,6 @@ public class OrdersController : ControllerBase
         if (method is not ("cod" or "bkash"))
             return BadRequest(new { message = "Payment method must be 'cod' or 'bkash'" });
 
-        if (method == "bkash" && string.IsNullOrWhiteSpace(req.BkashTrxId))
-            return BadRequest(new { message = "bKash transaction ID is required" });
-
         var items = new List<OrderItem>();
         var seen = new HashSet<(string, string?)>();
         foreach (var line in req.Items)
@@ -147,7 +144,7 @@ public class OrdersController : ControllerBase
         {
             Status = order.Status,
             Note = method == "bkash"
-                ? "bKash payment submitted — awaiting verification"
+                ? (string.IsNullOrWhiteSpace(order.BkashTrxId) ? "Order placed — awaiting bKash payment" : "bKash payment submitted — awaiting verification")
                 : "Order placed (Cash on Delivery)",
             At = DateTime.UtcNow,
         });
@@ -179,6 +176,26 @@ public class OrdersController : ControllerBase
         }
 
         return CreatedAtAction(nameof(Track), new { orderNo = order.OrderNo }, order);
+    }
+
+    [HttpPost("{orderNo}/bkash")]
+    [EnableRateLimiting("OrderPolicy")]
+    public async Task<IActionResult> SubmitBkash(string orderNo, BkashSubmissionRequest req, CancellationToken ct)
+    {
+        var phone = Regex.Replace(req.Phone ?? "", @"[\s-]", "");
+        var transactionId = (req.TransactionId ?? "").Trim();
+        if (!Regex.IsMatch(phone, @"^01[3-9][0-9]{8}$") ||
+            !Regex.IsMatch(transactionId, @"^[A-Za-z0-9]{6,32}$"))
+            return BadRequest(new { message = "Enter a valid phone number and bKash transaction ID." });
+        var no = orderNo.Trim().ToUpperInvariant();
+        var order = await _orders.FindAsync(no, phone, ct);
+        if (order is null) return NotFound(new { message = "Order not found." });
+        if (order.PaymentMethod != "bkash" || order.Status != "awaiting-verification")
+            return Conflict(new { message = "This order cannot accept a transaction ID." });
+        if (string.Equals(order.BkashTrxId, transactionId, StringComparison.OrdinalIgnoreCase)) return NoContent();
+        if (!string.IsNullOrWhiteSpace(order.BkashTrxId) || !await _orders.SubmitBkashAsync(no, phone, transactionId, ct))
+            return Conflict(new { message = "A transaction ID has already been submitted. Please contact support." });
+        return NoContent();
     }
 
     private async Task SendOrderConfirmation(Order order)
