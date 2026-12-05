@@ -130,6 +130,12 @@ public sealed class D1OrderRepository(D1Client db) : IOrderRepository
     }
     public async Task<Order?> FindByOrderNoAsync(string orderNo, CancellationToken ct = default) =>
         DecodeFirst(await db.QueryAsync("SELECT json FROM orders WHERE order_no=?", [orderNo.Trim().ToUpperInvariant()], ct));
+    public async Task<bool> SubmitBkashAsync(string orderNo, string phone, string transactionId, CancellationToken ct = default)
+    {
+        var rows = await db.QueryAsync("UPDATE orders SET json=json_set(json, '$.bkashTrxId', ?, '$.updatedAt', ?) WHERE order_no=? AND phone=? AND status='awaiting-verification' AND json_extract(json, '$.paymentMethod')='bkash' AND json_extract(json, '$.bkashTrxId') IS NULL RETURNING id",
+            [transactionId, DateTime.UtcNow.ToString("O"), orderNo, phone], ct);
+        return rows.Count == 1;
+    }
     public async Task<PagedResult<Order>> SearchAsync(OrderQuery q, CancellationToken ct = default)
     {
         var where = new List<string>(); var args = new List<object?>();
