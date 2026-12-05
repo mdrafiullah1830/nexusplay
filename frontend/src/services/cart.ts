@@ -91,6 +91,19 @@ export const cart = {
 
   clear: (): void => write([]),
 
+  refreshPrices: (products: Product[]): boolean => {
+    const byId = new Map(products.map((product) => [product.id, product]));
+    let changed = false;
+    const lines = read().map((line) => {
+      const product = byId.get(line.id);
+      if (!product || product.price <= 0 || !Number.isFinite(product.price)) return line;
+      if (line.price !== product.price || line.oldPrice !== product.oldPrice) changed = true;
+      return { ...line, price: product.price, oldPrice: product.oldPrice };
+    });
+    if (changed) write(lines);
+    return changed;
+  },
+
   onChange: (cb: () => void): void => window.addEventListener(EVENT, cb),
 };
 
