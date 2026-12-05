@@ -12,6 +12,8 @@ jobs:
         run: |
           curl -sSL --max-time 30 https://ctrlzonebd.com/checkout.html -o /tmp/page.html
           asset=$(grep -oE '/assets/main-[A-Za-z0-9_-]+\.js' /tmp/page.html | head -1)
+          echo "asset=$asset"
           test -n "$asset"
           curl -sS --max-time 30 "https://ctrlzonebd.com$asset" -o /tmp/main.js
+          grep -oE 'Place your order first[^<]{0,90}' /tmp/main.js | head -1
           grep -q 'Place your order first, then send payment' /tmp/main.js
