@@ -22,6 +22,7 @@ public interface IOrderRepository
     Task<Order?> GetAsync(string id, CancellationToken ct = default);
     Task<Order?> FindAsync(string orderNo, string phone, CancellationToken ct = default);
     Task<Order?> FindByOrderNoAsync(string orderNo, CancellationToken ct = default);
+    Task<bool> SubmitBkashAsync(string orderNo, string phone, string transactionId, CancellationToken ct = default);
     Task<PagedResult<Order>> SearchAsync(OrderQuery query, CancellationToken ct = default);
     Task<bool> UpdateAsync(Order order, CancellationToken ct = default);
     Task<long> CountAsync(CancellationToken ct = default);
