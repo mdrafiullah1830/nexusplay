@@ -1,4 +1,4 @@
-name: Check deployed bKash route
+name: Check deployed bKash frontend
 on:
   push:
     branches: [fix/check-bkash-api]
@@ -8,8 +8,10 @@ jobs:
   route:
     runs-on: ubuntu-latest
     steps:
-      - name: Verify deployed API route
+      - name: Verify deployed checkout bundle
         run: |
-          status=$(curl -sS -o /dev/null -w '%{http_code}' --max-time 30 https://api.ctrlzonebd.com/api/orders/TEST/bkash)
-          echo "HTTP status: $status"
-          test "$status" = 405
+          curl -sSL --max-time 30 https://ctrlzonebd.com/checkout.html -o /tmp/page.html
+          asset=$(grep -oE '/assets/main-[A-Za-z0-9_-]+\.js' /tmp/page.html | head -1)
+          test -n "$asset"
+          curl -sS --max-time 30 "https://ctrlzonebd.com$asset" -o /tmp/main.js
+          grep -q 'Place your order first, then send payment' /tmp/main.js
