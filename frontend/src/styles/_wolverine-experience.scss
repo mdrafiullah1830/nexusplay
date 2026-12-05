@@ -46,7 +46,7 @@
   transition: opacity .55s ease;
   filter: drop-shadow(0 35px 38px #000a);
 }
-.wv4--ready .wv4-stage__poster { opacity: 0; pointer-events: none; }
+.wv4--ready .wv4-stage__poster { opacity: 0; pointer-events: none; transition: none; }
 
 .wv4-stage__topline,
 .wv4-stage__bottomline {

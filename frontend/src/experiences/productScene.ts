@@ -64,6 +64,7 @@ export class ProductScene {
   private frameSamples: number[] = [];
   private renderSamples: number[] = [];
   private lastFrame = 0;
+  private idleFrames = 0;
 
   constructor(host: HTMLElement, config: ProductSceneConfig) {
     this.host = host;
@@ -89,7 +90,10 @@ export class ProductScene {
     this.observer = new IntersectionObserver((entries) => {
       this.visible = entries[0]?.isIntersecting ?? false;
       if (this.visible && !this.model && !this.loading) void this.load();
-      if (this.visible) this.requestFrame();
+      if (this.visible) {
+        this.idleFrames = 0;
+        this.requestFrame();
+      }
       else cancelAnimationFrame(this.frameId);
     }, { rootMargin: "300px 0px" });
     this.observer.observe(this.host);
@@ -176,6 +180,7 @@ export class ProductScene {
       this.resize.observe(this.canvasHost);
       this.resizeCanvas();
       this.applyProgress();
+      renderer.render(scene, camera);
       this.host.classList.add("wv4--ready");
       this.host.dataset.sceneStatus = "ready";
       const resource = performance.getEntriesByName(new URL(url, location.href).href)[0] as PerformanceResourceTiming | undefined;
@@ -198,6 +203,7 @@ export class ProductScene {
 
   private setProgress(value: number): void {
     this.progress = clamp(value, 0, 1);
+    this.idleFrames = 0;
     this.host.style.setProperty("--wv4-progress", String(this.progress));
     const index = this.progress < 0.16 ? 0 : this.progress < 0.35 ? 1 :
       this.progress < 0.53 ? 2 : this.progress < 0.67 ? 3 :
@@ -248,6 +254,7 @@ export class ProductScene {
     this.renderer.setSize(width, height, false);
     this.camera.aspect = width / height;
     this.camera.updateProjectionMatrix();
+    this.idleFrames = 0;
     this.requestFrame();
   }
 
@@ -281,7 +288,8 @@ export class ProductScene {
       }
     }
     this.lastFrame = now;
-    this.requestFrame();
+    if (this.idleFrames++ < 60) this.requestFrame();
+    else this.lastFrame = 0;
   };
 
   destroy = (): void => {
