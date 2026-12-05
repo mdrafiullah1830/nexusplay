@@ -3,7 +3,6 @@
 // Existing query names and product-card interactions are preserved.
 // ============================================================
 import { api } from "../services/api";
-import { products as localProducts } from "../data/products";
 import { productCard } from "../components/productCard";
 import type { PagedResult, Product } from "../types";
 
@@ -178,41 +177,7 @@ async function fetchProducts(state: ShopState): Promise<PagedResult<Product>> {
   if (state.max) params.set("max", String(state.max));
   if (state.q) params.set("q", state.q);
 
-  try {
-    return await api.get<PagedResult<Product>>(`/products?${params.toString()}`);
-  } catch {
-    let items = [...localProducts];
-    if (state.category) items = items.filter((product) => product.category === state.category);
-    if (state.brand) items = items.filter((product) => product.brand === state.brand);
-    if (state.stock) items = items.filter((product) => product.stock === state.stock);
-    if (state.max) items = items.filter((product) => product.price <= state.max!);
-    if (state.q) {
-      const query = state.q.toLowerCase();
-      items = items.filter((product) =>
-        product.name.toLowerCase().includes(query) ||
-        product.brand.toLowerCase().includes(query) ||
-        product.category.toLowerCase().includes(query)
-      );
-    }
-
-    if (state.sort === "price-asc") items.sort((a, b) => a.price - b.price);
-    if (state.sort === "price-desc") items.sort((a, b) => b.price - a.price);
-    if (state.sort === "discount") {
-      items.sort((a, b) => (b.oldPrice - b.price) - (a.oldPrice - a.price));
-    }
-    if (state.sort === "newest") {
-      items.sort((a, b) => Date.parse(b.createdAt ?? "") - Date.parse(a.createdAt ?? ""));
-    }
-
-    const total = items.length;
-    const start = (state.page - 1) * PAGE_SIZE;
-    return {
-      items: items.slice(start, start + PAGE_SIZE),
-      total,
-      page: state.page,
-      pageSize: PAGE_SIZE,
-    };
-  }
+  return api.get<PagedResult<Product>>(`/products?${params.toString()}`);
 }
 
 function renderPagination(
@@ -279,7 +244,16 @@ export function initShopPage(): void {
   const render = async (): Promise<void> => {
     const currentSequence = ++renderSequence;
     grid.innerHTML = skeletonCard().repeat(8);
-    const result = await fetchProducts(state);
+    let result: PagedResult<Product>;
+    try {
+      result = await fetchProducts(state);
+    } catch {
+      if (currentSequence !== renderSequence) return;
+      if (count) count.textContent = "Products unavailable";
+      grid.innerHTML = `<div class="shop-empty"><h3>Unable to load products</h3><p>Please try again.</p><button type="button" data-retry-products>Try again</button></div>`;
+      if (pagination) pagination.innerHTML = "";
+      return;
+    }
     if (currentSequence !== renderSequence) return;
 
     const totalPages = Math.max(1, Math.ceil(result.total / PAGE_SIZE));
@@ -309,6 +283,10 @@ export function initShopPage(): void {
 
     renderPagination(pagination, state.page, totalPages);
   };
+
+  grid.addEventListener("click", (event) => {
+    if ((event.target as HTMLElement).closest("[data-retry-products]")) void render();
+  });
 
   updateSidebar();
   if (sortSelect) sortSelect.value = state.sort;
