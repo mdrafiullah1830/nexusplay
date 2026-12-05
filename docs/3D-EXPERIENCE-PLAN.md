@@ -76,3 +76,10 @@ Status: public 3D study deployed; production product experience remains under vi
 - PR [#10](https://github.com/mdrafiullah1830/nexusplay/pull/10) passed GitHub frontend and backend build/test jobs and was squash-merged as `aee08c8`.
 - The [public study](https://ctrlzonebd.com/wolverine-v4-3d.html) and desktop GLB returned HTTP 200. Live browser loaded the 2,174,184-byte desktop asset and 1,866,924-byte mobile asset with no console errors. Forward progress reached 0.909, then reversed to 0 with the expected reassembly/reveal copy.
 - The store still has no verified Wolverine V4 Pro price or stock record. The standalone page links to the existing catalog and states that product availability is pending; the product-page integration activates only when the real SKU is listed. Visual fidelity and device performance targets remain unapproved.
+
+## Follow-up — 2026-12-06
+
+- Rechecked official product sources and searched for a licensed Wolverine V4 Pro CAD/scan or detailed multi-view reference; no reusable asset with verified rights was found. The production catalog API again returned 22 products and no Wolverine SKU. Online prices from other retailers cannot establish CTRLZONEBD's price or stock.
+- Fixed the first-frame poster overlap: render the loaded scene once before revealing the canvas, then hide the poster without an opacity fade. Paused the continuous render loop after 60 idle frames; scrolling, resize and visibility resume it.
+- `npm run build` passed. In-app browser QA showed a clean first frame, no console errors, forward progress to 0.727 with component copy, and reverse progress to 0 with reveal copy.
+- Safari testing was interrupted when app control changed. Dedicated Chromium, physical mobile FPS, reduced-motion emulation and production commerce tests remain open. The public 3D study must retain its prototype label; the photorealistic model gate remains unmet.
