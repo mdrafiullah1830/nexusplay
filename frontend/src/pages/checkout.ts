@@ -5,7 +5,7 @@ import { api, ApiError } from "../services/api";
 import { cart, formatBDT } from "../services/cart";
 import { auth } from "../services/auth";
 import { toast } from "../services/toast";
-import type { Order } from "../types";
+import type { Order, Product } from "../types";
 
 const BKASH_NUMBER = "01782577251";
 const IDEMPOTENCY_STORAGE_KEY = "nexusplay_checkout_idempotency";
@@ -46,12 +46,12 @@ async function getIdempotencyKey(payload: unknown): Promise<string> {
   return key;
 }
 
-export function initCheckoutPage(): void {
+export async function initCheckoutPage(): Promise<void> {
   const root = document.getElementById("checkout-root") as HTMLElement | null;
   if (!root) return;
   const page: HTMLElement = root;
 
-  const lines = cart.all();
+  let lines = cart.all();
 
   if (lines.length === 0) {
     root.innerHTML = `
@@ -64,6 +64,37 @@ export function initCheckoutPage(): void {
     return;
   }
 
+  root.innerHTML = `<div class="page-message"><p>Checking current prices and availability…</p></div>`;
+  let priceChanged = false;
+  try {
+    const originalCart = JSON.stringify(lines);
+    const products = await Promise.all([...new Set(lines.map((line) => line.id))].map((id) =>
+      api.get<Product>(`/products/${encodeURIComponent(id)}`)));
+    if (JSON.stringify(cart.all()) !== originalCart) {
+      root.innerHTML = `<div class="page-message"><h2>Your cart changed</h2><p>Please review your cart before checkout.</p><a class="btn btn--dark" href="/cart.html">Review cart</a></div>`;
+      return;
+    }
+    const unavailable = lines.find((line) => {
+      const product = products.find((item) => item.id === line.id);
+      return !product || product.stock === "out-of-stock" || product.price <= 0 ||
+        (product.colours?.length ? !line.colour || !product.colours.includes(line.colour) : !!line.colour);
+    });
+    if (unavailable) {
+      root.innerHTML = `<div class="page-message"><h2>Cart needs updating</h2><p>An item or selected colour is no longer available. Please review your cart.</p><a class="btn btn--dark" href="/cart.html">Review cart</a></div>`;
+      return;
+    }
+    priceChanged = cart.refreshPrices(products);
+    lines = cart.all();
+  } catch (error) {
+    if (error instanceof ApiError && error.status === 404) {
+      root.innerHTML = `<div class="page-message"><h2>Cart needs updating</h2><p>An item is no longer available. Please review your cart.</p><a class="btn btn--dark" href="/cart.html">Review cart</a></div>`;
+      return;
+    }
+    root.innerHTML = `<div class="page-message"><h2>Unable to check your cart</h2><p>We could not verify current prices and availability. Please try again.</p><button class="btn btn--dark" type="button" id="checkout-retry">Try again</button></div>`;
+    document.getElementById("checkout-retry")?.addEventListener("click", () => { void initCheckoutPage(); });
+    return;
+  }
+
   const user = auth.user();
   const subtotal = cart.subtotal();
   const delivery = cart.deliveryFee(subtotal);
@@ -73,6 +104,7 @@ export function initCheckoutPage(): void {
     <div class="container checkout-layout">
       <form id="checkout-form" class="checkout-form" novalidate>
         <h1 class="page-title">Checkout</h1>
+        ${priceChanged ? '<p role="status">Product prices have changed. Your order summary has been updated; please review it before placing your order.</p>' : ""}
 
         <section class="checkout-card">
           <h2>Contact Information</h2>
