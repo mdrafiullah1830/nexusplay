@@ -58,6 +58,16 @@ public class OrderRepository : IOrderRepository
         return await _orders.Find(o => o.OrderNo == no).FirstOrDefaultAsync(ct);
     }
 
+    public async Task<bool> SubmitBkashAsync(string orderNo, string phone, string transactionId, CancellationToken ct = default)
+    {
+        var result = await _orders.UpdateOneAsync(
+            o => o.OrderNo == orderNo && o.Customer.Phone == phone && o.PaymentMethod == "bkash" &&
+                 o.Status == "awaiting-verification" && o.BkashTrxId == null,
+            Builders<Order>.Update.Set(o => o.BkashTrxId, transactionId).Set(o => o.UpdatedAt, DateTime.UtcNow),
+            cancellationToken: ct);
+        return result.ModifiedCount == 1;
+    }
+
     public async Task<PagedResult<Order>> SearchAsync(OrderQuery q, CancellationToken ct = default)
     {
         var filter = Builders<Order>.Filter.Empty;
