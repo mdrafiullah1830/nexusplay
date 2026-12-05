@@ -1,0 +1,15 @@
+name: Check deployed bKash route
+on:
+  push:
+    branches: [fix/check-bkash-api]
+permissions:
+  contents: read
+jobs:
+  route:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Verify deployed API route
+        run: |
+          status=$(curl -sS -o /dev/null -w '%{http_code}' --max-time 30 https://ctrlzonebd.com/api/orders/TEST/bkash)
+          echo "HTTP status: $status"
+          test "$status" = 405
