@@ -10,6 +10,6 @@ jobs:
     steps:
       - name: Verify deployed API route
         run: |
-          status=$(curl -sS -o /dev/null -w '%{http_code}' --max-time 30 https://ctrlzonebd.com/api/orders/TEST/bkash)
+          status=$(curl -sS -o /dev/null -w '%{http_code}' --max-time 30 https://api.ctrlzonebd.com/api/orders/TEST/bkash)
           echo "HTTP status: $status"
           test "$status" = 405
