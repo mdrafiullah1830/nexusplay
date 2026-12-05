@@ -15,6 +15,29 @@ namespace NexusPlay.Api.Tests;
 public class CommerceReliabilityTests
 {
     [Fact]
+    public async Task BkashOrderCanBeCreatedBeforePayment()
+    {
+        var (controller, _, _) = CreateController();
+        var request = CreateRequest() with { PaymentMethod = "bkash", BkashTrxId = null };
+        var result = await controller.Place(request, CancellationToken.None);
+        var order = Assert.IsType<Order>(Assert.IsType<CreatedAtActionResult>(result.Result).Value);
+        Assert.Equal("awaiting-verification", order.Status);
+        Assert.Null(order.BkashTrxId);
+    }
+
+    [Fact]
+    public async Task BkashSubmissionRequiresMatchingPhoneAndIsIdempotent()
+    {
+        var (controller, orders, _) = CreateController();
+        var saved = new Order { OrderNo = "NP1", PaymentMethod = "bkash", Status = "awaiting-verification", BkashTrxId = "ABC123" };
+        orders.Setup(x => x.FindAsync("NP1", "01712345678", It.IsAny<CancellationToken>())).ReturnsAsync(saved);
+        var repeat = await controller.SubmitBkash("NP1", new BkashSubmissionRequest("01712345678", "ABC123"), CancellationToken.None);
+        var wrongPhone = await controller.SubmitBkash("NP1", new BkashSubmissionRequest("01712345679", "ABC123"), CancellationToken.None);
+        Assert.IsType<NoContentResult>(repeat);
+        Assert.IsType<NotFoundObjectResult>(wrongPhone);
+        orders.Verify(x => x.SubmitBkashAsync(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string>(), It.IsAny<CancellationToken>()), Times.Never);
+    }
+    [Fact]
     public async Task ReplayingTheSameKeyReturnsTheOriginalOrderAndSendsOneNotification()
     {
         var (controller, orders, sms) = CreateController();
