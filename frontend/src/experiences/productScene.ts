@@ -22,9 +22,11 @@ export interface ProductSceneConfig {
   mobile: string;
   keyframes: SceneKeyframe[];
   classify: (name: string) => "faceplate" | "leftCap" | "rightCap" | "rearLeft" | "rearRight" | null;
+  annotations?: { name: string; label: string; group: "faceplate" | "caps" | "rear"; offset: [number, number] }[];
 }
 
 type Movable = { object: THREE.Object3D; rest: THREE.Vector3; kind: NonNullable<ReturnType<ProductSceneConfig["classify"]>> };
+type PartAnnotation = { object: THREE.Object3D; element: HTMLElement; group: "faceplate" | "caps" | "rear"; offset: [number, number] };
 
 const clamp = (n: number, low: number, high: number) => Math.max(low, Math.min(high, n));
 const ease = (n: number) => n * n * (3 - 2 * n);
@@ -59,6 +61,7 @@ export class ProductScene {
   private disposed = false;
   private loading = false;
   private movable: Movable[] = [];
+  private annotations: PartAnnotation[] = [];
   private ratio = 1;
   private isMobile = false;
   private frameSamples: number[] = [];
@@ -169,6 +172,17 @@ export class ProductScene {
         const kind = this.config.classify(object.name);
         if (kind) this.movable.push({ object, rest: object.position.clone(), kind });
       });
+      const labelHost = this.host.querySelector<HTMLElement>("[data-part-labels]");
+      for (const definition of this.config.annotations ?? []) {
+        const object = gltf.scene.getObjectByName(definition.name);
+        if (!object || !labelHost) continue;
+        const element = document.createElement("span");
+        element.className = "wv4-part-label";
+        element.textContent = definition.label;
+        element.setAttribute("aria-hidden", "true");
+        labelHost.append(element);
+        this.annotations.push({ object, element, group: definition.group, offset: definition.offset });
+      }
       this.scene = scene;
       this.camera = camera;
       this.renderer = renderer;
@@ -207,7 +221,7 @@ export class ProductScene {
     this.host.style.setProperty("--wv4-progress", String(this.progress));
     const index = this.progress < 0.16 ? 0 : this.progress < 0.35 ? 1 :
       this.progress < 0.53 ? 2 : this.progress < 0.67 ? 3 :
-      this.progress < 0.84 ? 4 : 5;
+      this.progress < 0.91 ? 4 : 5;
     this.host.querySelectorAll<HTMLElement>("[data-wv4-step]").forEach((step, i) => {
       step.classList.toggle("is-active", i === index);
       step.setAttribute("aria-hidden", String(i !== index));
@@ -245,6 +259,41 @@ export class ProductScene {
         part.object.position.x += rear * (part.kind === "rearLeft" ? -0.2 : 0.2);
       }
     }
+    if (this.annotations.length) {
+      this.model.updateMatrixWorld(true);
+      camera.updateMatrixWorld();
+      const width = this.canvasHost.clientWidth;
+      const height = this.canvasHost.clientHeight;
+      const point = new THREE.Vector3();
+      this.annotations.forEach((annotation, index) => {
+        const amount = annotation.group === "faceplate" ? face : annotation.group === "caps" ? caps : rear;
+        const facingGroup = annotation.group === "rear"
+          ? this.progress >= 0.78 && this.progress <= 0.91
+          : this.progress < 0.78;
+        const visible = amount > 0.16 && facingGroup;
+        annotation.element.classList.toggle("is-visible", visible);
+        annotation.element.setAttribute("aria-hidden", String(!visible));
+        if (!visible) return;
+        if (matchMedia("(max-width: 850px)").matches) {
+          annotation.element.style.left = index < 3 ? "16px" : "auto";
+          annotation.element.style.right = index < 3 ? "auto" : "16px";
+          annotation.element.style.top = `${94 + (index < 3 ? index : index - 3) * 35}px`;
+          annotation.element.classList.toggle("is-right", index >= 3);
+          return;
+        }
+        annotation.element.style.right = "auto";
+        annotation.object.getWorldPosition(point).project(camera);
+        if (point.z < -1 || point.z > 1) {
+          annotation.element.classList.remove("is-visible");
+          annotation.element.setAttribute("aria-hidden", "true");
+          return;
+        }
+        const x = (point.x + 1) * width / 2 + annotation.offset[0];
+        const y = (1 - point.y) * height / 2 + annotation.offset[1];
+        annotation.element.style.left = `${clamp(x, width * 0.47, width - annotation.element.offsetWidth - 20)}px`;
+        annotation.element.style.top = `${clamp(y, 100, height - 120)}px`;
+      });
+    }
   }
 
   private resizeCanvas(): void {
@@ -254,6 +303,7 @@ export class ProductScene {
     this.renderer.setSize(width, height, false);
     this.camera.aspect = width / height;
     this.camera.updateProjectionMatrix();
+    this.applyProgress();
     this.idleFrames = 0;
     this.requestFrame();
   }
@@ -311,6 +361,8 @@ export class ProductScene {
     this.environment?.dispose();
     this.renderer?.dispose();
     this.renderer?.domElement.remove();
+    this.annotations.forEach(({ element }) => element.remove());
+    this.annotations.length = 0;
     window.removeEventListener("pagehide", this.destroy);
   };
 }

@@ -83,3 +83,9 @@ Status: public 3D study deployed; production product experience remains under vi
 - Fixed the first-frame poster overlap: render the loaded scene once before revealing the canvas, then hide the poster without an opacity fade. Paused the continuous render loop after 60 idle frames; scrolling, resize and visibility resume it.
 - `npm run build` passed. In-app browser QA showed a clean first frame, no console errors, forward progress to 0.727 with component copy, and reverse progress to 0 with reveal copy.
 - Safari testing was interrupted when app control changed. Dedicated Chromium, physical mobile FPS, reduced-motion emulation and production commerce tests remain open. The public 3D study must retain its prototype label; the photorealistic model gate remains unmet.
+- PR [#11](https://github.com/mdrafiullah1830/nexusplay/pull/11) passed frontend and backend checks and was squash-merged to `main` as `3498448`. The live page returned HTTP 200 with the new asset hashes. Live in-app browser loaded `data-scene-status=ready`, showed poster opacity 0, advanced to reassembly, reversed to reveal/progress 0, and reported no console errors.
+
+## Component-name follow-up — 2026-12-06
+
+- Added scroll-synchronized names for the magnetic faceplate, both removable thumbstick caps, and rear buttons M3–M6. The annotation engine projects each named mesh to screen on desktop and uses a compact two-column index on mobile. Labels appear only while the corresponding components are separated and hide during reassembly.
+- Turned the controller to its rear during the final component-inspection section so rear-button labels refer to visible parts. Matched all seven annotation names against both desktop and mobile GLB node lists. Front/rear labels and reverse scroll were inspected in the in-app browser at desktop and 390×844 mobile viewport; no console errors were reported.
