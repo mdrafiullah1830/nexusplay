@@ -120,6 +120,13 @@ function orderCard(order: Order): string {
             : "Cash on Delivery"
         }</div>
       </div>
+      ${order.paymentMethod === "bkash" && order.status === "awaiting-verification" && !order.bkashTrxId ? `
+        <form id="bkash-submit-form">
+          <p>Send ${formatBDT(order.total)} to 01782577251 using bKash Send Money, then submit the transaction ID below.</p>
+          <label>Transaction ID <input name="transactionId" required minlength="6" maxlength="32" pattern="[A-Za-z0-9]+" /></label>
+          <button type="submit" class="btn btn--dark">Submit transaction ID</button>
+          <p id="bkash-submit-message" role="status"></p>
+        </form>` : ""}
     </div>`;
 }
 
@@ -155,6 +162,25 @@ export function initTrackPage(): void {
         const order = await api.get<Order>(path);
         if (request !== generation) return;
         result.innerHTML = orderCard(order);
+        const paymentForm = result.querySelector<HTMLFormElement>("#bkash-submit-form");
+        if (paymentForm) {
+          paymentForm.addEventListener("submit", async (event) => {
+            event.preventDefault();
+            const button = paymentForm.querySelector<HTMLButtonElement>('button[type="submit"]')!;
+            const message = paymentForm.querySelector<HTMLElement>("#bkash-submit-message")!;
+            const transactionId = String(new FormData(paymentForm).get("transactionId") ?? "").trim();
+            button.disabled = true;
+            try {
+              await api.post(`/orders/${encodeURIComponent(orderNo)}/bkash`, { phone, transactionId });
+              message.textContent = "Transaction ID submitted. Your payment is awaiting manual verification.";
+              paymentForm.querySelector("input")!.disabled = true;
+            } catch (error) {
+              message.textContent = error instanceof ApiError ? error.message : "Unable to submit. Please retry with the same transaction ID.";
+              button.disabled = false;
+            }
+          });
+          return;
+        }
         if (order.status === "delivered" || order.status === "cancelled") return;
       } catch (err) {
         if (request !== generation) return;

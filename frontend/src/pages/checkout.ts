@@ -155,19 +155,12 @@ export async function initCheckoutPage(): Promise<void> {
             <input type="radio" name="payment" value="bkash" />
             <div>
               <strong>📱 bKash</strong>
-              <span>Send money first, then submit the transaction ID</span>
+              <span>Place your order first, then send payment and submit the transaction ID</span>
             </div>
           </label>
 
           <div class="bkash-panel" id="bkash-panel" hidden>
-            <ol class="bkash-steps">
-              <li>Open bKash → <strong>Send Money</strong></li>
-              <li>Send <strong>${formatBDT(total)}</strong> to <strong>${BKASH_NUMBER}</strong></li>
-              <li>Copy the TrxID and paste it below</li>
-            </ol>
-            <label>bKash TrxID *
-              <input name="bkashTrxId" type="text" placeholder="e.g. 9H7AB12CD34EF" />
-            </label>
+            <p>Place the order first. Payment instructions will appear after your order is saved.</p>
           </div>
         </section>
 
@@ -219,7 +212,6 @@ export async function initCheckoutPage(): Promise<void> {
     const phone = String(data.get("phone") ?? "").replace(/\s|-/g, "");
     const address = String(data.get("address") ?? "").trim();
     const payment = String(data.get("payment") ?? "cod");
-    const trx = String(data.get("bkashTrxId") ?? "").trim();
 
     const fail = (msg: string): void => {
       errorBox.textContent = msg;
@@ -230,7 +222,6 @@ export async function initCheckoutPage(): Promise<void> {
     if (!name || !phone || !address) return fail("Name, phone and address are required.");
     if (!validatePhone(phone))
       return fail("Please enter a valid Bangladeshi phone number (01XXXXXXXXX).");
-    if (payment === "bkash" && !trx) return fail("bKash TrxID is required for bKash payment.");
 
     placeBtn.disabled = true;
     placeBtn.textContent = "Placing order…";
@@ -254,7 +245,6 @@ export async function initCheckoutPage(): Promise<void> {
         })),
         expectedTotal: total,
         paymentMethod: payment,
-        bkashTrxId: payment === "bkash" ? trx : undefined,
       };
       const idempotencyKey = await getIdempotencyKey(payload);
       const order = await api.post<Order>("/orders", payload, true, { "Idempotency-Key": idempotencyKey });
@@ -287,8 +277,8 @@ export async function initCheckoutPage(): Promise<void> {
           ${
             order.paymentMethod === "bkash"
               ? `<div class="order-success__note">
-                   bKash payment <strong>${escapeHtml(order.bkashTrxId ?? "")}</strong> is pending verification.
-                   We'll confirm via phone shortly.
+                   Your order is saved. Send <strong>${formatBDT(order.total)}</strong> to <strong>${BKASH_NUMBER}</strong> using bKash Send Money.
+                   Then open Track This Order and submit your transaction ID using your order number and phone. Payment is subject to manual verification.
                  </div>`
               : `<div class="order-success__note">Payment: <strong>Cash on Delivery</strong></div>`
           }
