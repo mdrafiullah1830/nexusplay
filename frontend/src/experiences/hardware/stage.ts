@@ -1,0 +1,283 @@
+// ============================================================
+// NEXUSPLAY — WebGL stage for one hardware story.
+// Owns the renderer, camera, lights and render loop. The renderer is
+// created when the section nears the viewport and released when it
+// leaves, so three sections never hold three live GL contexts.
+// ============================================================
+import * as THREE from "three";
+import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
+import { disposeObject, disposeSharedTextures, haloTexture, lerp, type HardwareModel } from "./core";
+
+export type HardwareKind = "controller" | "keyboard" | "mouse";
+
+const ACCENT: Record<HardwareKind, number> = {
+  controller: 0xff4a56,
+  keyboard: 0x22d3ee,
+  mouse: 0x3b82ff,
+};
+
+export function webglAvailable(): boolean {
+  try {
+    const canvas = document.createElement("canvas");
+    return !!(canvas.getContext("webgl2") || canvas.getContext("webgl"));
+  } catch {
+    return false;
+  }
+}
+
+async function createModel(kind: HardwareKind): Promise<HardwareModel> {
+  // Each model is its own chunk, so a visitor only downloads what they scroll to.
+  if (kind === "controller") return new (await import("./controller")).ControllerModel();
+  if (kind === "keyboard") return new (await import("./keyboard")).KeyboardModel();
+  return new (await import("./mouse")).MouseModel();
+}
+
+export class HardwareStage {
+  private readonly section: HTMLElement;
+  private readonly host: HTMLElement;
+  private readonly kind: HardwareKind;
+  private readonly callouts: HTMLElement[];
+  private renderer?: THREE.WebGLRenderer;
+  private scene?: THREE.Scene;
+  private camera?: THREE.PerspectiveCamera;
+  private model?: HardwareModel;
+  private environment?: THREE.Texture;
+  private observer?: IntersectionObserver;
+  private resizeObserver?: ResizeObserver;
+  private frame = 0;
+  private visible = false;
+  private loading = false;
+  private disposed = false;
+  private lastTime = 0;
+  private clock = 0;
+  private explode = 0;
+  private progress = 0;
+  private smoothExplode = 0;
+  private pointerX = 0;
+  private pointerY = 0;
+  private smoothX = 0;
+  private smoothY = 0;
+  private width = 1;
+  private height = 1;
+  private readonly projected = new THREE.Vector3();
+
+  constructor(section: HTMLElement, kind: HardwareKind) {
+    this.section = section;
+    this.kind = kind;
+    this.host = section.querySelector<HTMLElement>("[data-hardware-canvas]") as HTMLElement;
+    this.callouts = [...section.querySelectorAll<HTMLElement>(".product-story__callout")];
+  }
+
+  start(): void {
+    if (!this.host) return;
+    this.observer = new IntersectionObserver(
+      (entries) => {
+        this.visible = entries[0]?.isIntersecting ?? false;
+        if (this.visible) {
+          if (!this.renderer && !this.loading) void this.mount();
+          else this.requestFrame();
+        } else {
+          cancelAnimationFrame(this.frame);
+          this.frame = 0;
+          // Give the GPU memory back once the section is well out of sight.
+          if (this.renderer && !this.isNear()) this.release();
+        }
+      },
+      { rootMargin: "60% 0px" },
+    );
+    this.observer.observe(this.section);
+    window.addEventListener("pointermove", this.onPointer, { passive: true });
+    window.addEventListener("pagehide", this.destroy, { once: true });
+  }
+
+  /** `explode` is 0..1 (assembled → fully open); `progress` is the section's scroll progress. */
+  setProgress(explode: number, progress: number): void {
+    this.explode = explode;
+    this.progress = progress;
+  }
+
+  private isNear(): boolean {
+    const rect = this.section.getBoundingClientRect();
+    return rect.bottom > -window.innerHeight * 2 && rect.top < window.innerHeight * 3;
+  }
+
+  private onPointer = (event: PointerEvent): void => {
+    this.pointerX = (event.clientX / window.innerWidth) * 2 - 1;
+    this.pointerY = (event.clientY / window.innerHeight) * 2 - 1;
+  };
+
+  private async mount(): Promise<void> {
+    this.loading = true;
+    try {
+      const model = await createModel(this.kind);
+      if (this.disposed) {
+        disposeObject(model.root);
+        disposeObject(model.environment);
+        return;
+      }
+      const mobile = matchMedia("(max-width: 700px)").matches;
+      const renderer = new THREE.WebGLRenderer({ antialias: !mobile, alpha: true, powerPreference: "high-performance" });
+      renderer.outputColorSpace = THREE.SRGBColorSpace;
+      renderer.toneMapping = THREE.ACESFilmicToneMapping;
+      renderer.toneMappingExposure = 1.05;
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, mobile ? 1.5 : 2));
+      renderer.domElement.setAttribute("aria-hidden", "true");
+      this.host.append(renderer.domElement);
+
+      const scene = new THREE.Scene();
+      const pmrem = new THREE.PMREMGenerator(renderer);
+      const studio = new RoomEnvironment();
+      const env = pmrem.fromScene(studio, 0.04);
+      scene.environment = env.texture;
+      scene.environmentIntensity = 0.55;
+      studio.dispose();
+      pmrem.dispose();
+
+      const accent = ACCENT[this.kind];
+      scene.add(new THREE.AmbientLight(0xffffff, 0.3));
+      const key = new THREE.DirectionalLight(0xffffff, 2.1);
+      key.position.set(-5, 9, 7);
+      const rim = new THREE.DirectionalLight(accent, 2.6);
+      rim.position.set(7, 3, -8);
+      const fill = new THREE.PointLight(accent, 28, 30, 1.6);
+      fill.position.set(0, 2.5, 6);
+      scene.add(key, rim, fill);
+
+      // A pool of coloured light on the floor under the product.
+      const poolPlane = new THREE.Mesh(
+        new THREE.CircleGeometry(7.5, 64),
+        new THREE.MeshBasicMaterial({ map: haloTexture(), color: accent, transparent: true, opacity: 0.35, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false }),
+      );
+      poolPlane.rotation.x = -Math.PI / 2;
+      poolPlane.position.y = model.floorY - 0.01;
+
+      scene.add(poolPlane, model.environment, model.root);
+
+      this.renderer = renderer;
+      this.scene = scene;
+      this.camera = new THREE.PerspectiveCamera(model.camera.fov, 1, 0.1, 120);
+      this.model = model;
+      this.environment = env.texture;
+
+      this.resizeObserver = new ResizeObserver(() => this.resize());
+      this.resizeObserver.observe(this.host);
+      this.resize();
+      this.section.classList.add("product-story--3d");
+      this.section.dataset.sceneStatus = "ready";
+      if (this.visible) this.requestFrame();
+    } catch (error) {
+      // Any failure leaves the original 2D illustration in place.
+      this.section.dataset.sceneStatus = "failed";
+      console.warn("[hardware-stage]", error);
+    } finally {
+      this.loading = false;
+    }
+  }
+
+  private resize(): void {
+    if (!this.renderer || !this.camera) return;
+    const rect = this.host.getBoundingClientRect();
+    this.width = Math.max(1, Math.round(rect.width));
+    this.height = Math.max(1, Math.round(rect.height));
+    this.renderer.setSize(this.width, this.height, false);
+    this.renderer.domElement.style.width = "100%";
+    this.renderer.domElement.style.height = "100%";
+    this.camera.aspect = this.width / this.height;
+    this.camera.updateProjectionMatrix();
+  }
+
+  private requestFrame(): void {
+    if (this.frame || !this.visible || !this.renderer) return;
+    this.frame = requestAnimationFrame(this.tick);
+  }
+
+  private tick = (now: number): void => {
+    this.frame = 0;
+    if (!this.renderer || !this.scene || !this.camera || !this.model || !this.visible) return;
+    const delta = Math.min(0.05, this.lastTime ? (now - this.lastTime) / 1000 : 0.016);
+    this.lastTime = now;
+    this.clock += delta;
+
+    // Ease toward the scroll value so the motion stays silky even on a coarse wheel.
+    this.smoothExplode += (this.explode - this.smoothExplode) * (1 - Math.exp(-delta * 9));
+    this.smoothX += (this.pointerX - this.smoothX) * (1 - Math.exp(-delta * 4));
+    this.smoothY += (this.pointerY - this.smoothY) * (1 - Math.exp(-delta * 4));
+
+    this.model.setExplode(this.smoothExplode);
+    this.model.update(this.clock, delta, this.smoothExplode);
+
+    // Camera: a slow orbit that widens and lifts as the product opens up.
+    const spec = this.model.camera;
+    const aspect = this.camera.aspect;
+    const fit = Math.max(1, 1.5 / Math.max(0.45, aspect));
+    const open = this.smoothExplode;
+    const yaw = Math.sin(this.clock * 0.18) * 0.16 + this.smoothX * 0.18 - open * 0.34 + (this.progress - 0.5) * 0.3;
+    const elevation = spec.elevation + open * 0.2 - this.smoothY * 0.08;
+    const distance = spec.distance * fit * lerp(1, 1.12, open);
+    this.camera.position.set(
+      Math.sin(yaw) * Math.cos(elevation) * distance,
+      spec.targetY + Math.sin(elevation) * distance,
+      Math.cos(yaw) * Math.cos(elevation) * distance,
+    );
+    this.camera.lookAt(0, spec.targetY + open * 0.6, 0);
+
+    this.renderer.render(this.scene, this.camera);
+    this.placeCallouts();
+    this.requestFrame();
+  };
+
+  /** Pins the HTML call-outs to three real points on the model. */
+  private placeCallouts(): void {
+    if (!this.model || !this.camera) return;
+    this.callouts.forEach((callout, i) => {
+      const anchor = this.model?.anchors[i];
+      if (!anchor) return;
+      anchor.getWorldPosition(this.projected);
+      this.projected.project(this.camera as THREE.PerspectiveCamera);
+      const x = (this.projected.x * 0.5 + 0.5) * this.width;
+      const y = (-this.projected.y * 0.5 + 0.5) * this.height;
+      callout.style.setProperty("--pin-x", `${x.toFixed(1)}px`);
+      callout.style.setProperty("--pin-y", `${y.toFixed(1)}px`);
+      callout.style.setProperty("--pin-ok", this.projected.z < 1 ? "1" : "0");
+    });
+  }
+
+  /** Release GPU resources but keep the section watchable, so it can mount again. */
+  private release(): void {
+    cancelAnimationFrame(this.frame);
+    this.frame = 0;
+    this.resizeObserver?.disconnect();
+    this.resizeObserver = undefined;
+    if (this.model) {
+      disposeObject(this.model.root);
+      disposeObject(this.model.environment);
+    }
+    this.scene?.traverse((object) => {
+      const mesh = object as THREE.Mesh;
+      if (mesh.isMesh && mesh.parent === this.scene) {
+        mesh.geometry.dispose();
+        (mesh.material as THREE.Material).dispose();
+      }
+    });
+    this.environment?.dispose();
+    disposeSharedTextures();
+    this.renderer?.dispose();
+    this.renderer?.forceContextLoss();
+    this.renderer?.domElement.remove();
+    this.renderer = undefined;
+    this.scene = undefined;
+    this.camera = undefined;
+    this.model = undefined;
+    this.environment = undefined;
+    this.lastTime = 0;
+    this.section.classList.remove("product-story--3d");
+    delete this.section.dataset.sceneStatus;
+  }
+
+  destroy = (): void => {
+    this.disposed = true;
+    this.observer?.disconnect();
+    window.removeEventListener("pointermove", this.onPointer);
+    this.release();
+  };
+}

@@ -1,3 +1,5 @@
+import { HardwareStage, webglAvailable } from "../experiences/hardware/stage";
+
 type Story = {
   kind: "controller" | "keyboard" | "mouse";
   index: string;
@@ -47,6 +49,7 @@ function storyMarkup(story: Story): string {
         <a href="${story.link}">Explore ${story.kind === "mouse" ? "mice" : `${story.kind}s`} <span aria-hidden="true">↗</span></a>
       </div>
       <div class="product-story__stage" role="img" aria-label="${story.alt}; stylized scroll animation showing illustrative internal layers">
+        <div class="product-story__canvas" data-hardware-canvas></div>
         <div class="product-story__orbit product-story__orbit--outer"></div>
         <div class="product-story__orbit product-story__orbit--inner"></div>
         <div class="product-story__device">
@@ -85,6 +88,17 @@ export function initProductStories(): void {
 
   const sections = [...root.querySelectorAll<HTMLElement>(".product-story")];
   const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
+  // Real-time 3D where WebGL exists; the layered 2D illustration is the fallback.
+  const stages = new Map<HTMLElement, HardwareStage>();
+  if (webglAvailable() && !reducedMotion.matches) {
+    for (const section of sections) {
+      const kind = stories.find((story) => section.id === `story-${story.kind}`)?.kind;
+      if (!kind) continue;
+      const stage = new HardwareStage(section, kind);
+      stage.start();
+      stages.set(section, stage);
+    }
+  }
   let scheduled = false;
 
   const update = () => {
@@ -117,6 +131,7 @@ export function initProductStories(): void {
       section.style.setProperty("--core-scale", (0.8 + amount * 0.2).toFixed(4));
       section.style.setProperty("--callout-opacity", clamp((amount - 0.35) * 2.3).toFixed(4));
       section.style.setProperty("--callout-y", `${((1 - amount) * 18).toFixed(2)}px`);
+      stages.get(section)?.setProgress(amount, progress);
       section.classList.toggle("product-story--active", rect.top < viewport * 0.65 && rect.bottom > viewport * 0.35);
       const phase = section.querySelector<HTMLElement>(".product-story__phase");
       if (phase) phase.textContent = amount > 0.92 ? "EXPLODED VIEW" : amount > 0.04 ? "REVEALING LAYERS" : "ASSEMBLED";
