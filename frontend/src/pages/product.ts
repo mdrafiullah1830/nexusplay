@@ -1,11 +1,10 @@
 // ============================================================
 // NEXUSPLAY — Product detail page
 // ============================================================
-import { api } from "../services/api";
+import { api, ApiError } from "../services/api";
 import { wishlist } from "../services/wishlist";
-import { products as localProducts } from "../data/products";
 import { productCard } from "../components/productCard";
-import { cart, formatBDT } from "../services/cart";
+import { cart, formatBDT, FREE_DELIVERY_THRESHOLD } from "../services/cart";
 import { toast } from "../services/toast";
 import type { Product, PagedResult } from "../types";
 import { escapeHtml } from "../utils/html";
@@ -44,42 +43,27 @@ const stars = (rating: number): string => {
   return starsHtml;
 };
 
-const TINTS: Record<string, string> = {
-  GameSir: "linear-gradient(145deg, #2b3a55, #101725)",
-  Flydigi: "linear-gradient(145deg, #3d2b2b, #1a0f0f)",
-  "8BitDo": "linear-gradient(145deg, #3f4d24, #171d0d)",
-  EasySMX: "linear-gradient(145deg, #3a2f4d, #150f1e)",
-};
-
 function galleryHtml(p: Product): string {
-  const tint = TINTS[p.brand] ?? "linear-gradient(145deg, #2a2a2a, #0f0f0f)";
   const emoji = EMOJI[p.category] ?? "🎮";
-  const images = p.imageUrls?.length ? p.imageUrls : [];
+  const images = p.imageUrls?.filter(Boolean) ?? [];
   const hasImages = images.length > 0;
   const firstView = hasImages
-    ? `<img src="${escapeHtml(images[0])}" alt="${escapeHtml(p.name)}" style="width:100%;height:100%;object-fit:cover;" />`
-    : `<span class="pd-gallery__emoji" style="transform:rotate(0deg)">${emoji}</span>`;
+    ? `<img class="pd-gallery__image" src="${escapeHtml(images[0])}" alt="${escapeHtml(p.name)}" fetchpriority="high" decoding="async" />`
+    : `<span class="pd-gallery__emoji" aria-label="Product image unavailable">${emoji}</span>`;
   const thumbs = hasImages
     ? images
         .map(
           (img, i) => `
-          <button class="pd-thumb ${i === 0 ? "is-active" : ""}" data-src="${escapeHtml(img)}">
-            <img src="${escapeHtml(img)}" alt="${escapeHtml(p.name)} ${i + 1}" style="width:100%;height:100%;object-fit:cover;" />
+          <button type="button" class="pd-thumb ${i === 0 ? "is-active" : ""}" data-src="${escapeHtml(img)}" aria-label="View product image ${i + 1}" aria-pressed="${i === 0}">
+            <img src="${escapeHtml(img)}" alt="" loading="lazy" decoding="async" />
           </button>`,
         )
         .join("")
-    : [{ rotate: "0deg" }, { rotate: "-18deg" }, { rotate: "14deg" }]
-        .map(
-          (v) => `
-          <button class="pd-thumb" data-rotate="${v.rotate}" style="background:${tint}">
-            <span>${emoji}</span>
-          </button>`,
-        )
-        .join("");
+    : "";
   return `
     <div class="pd-gallery">
-      <div class="pd-gallery__main" id="gallery-main" style="background:${tint}">${firstView}</div>
-      <div class="pd-gallery__thumbs">${thumbs}</div>
+      <div class="pd-gallery__main" id="gallery-main">${firstView}</div>
+      ${images.length > 1 ? `<div class="pd-gallery__thumbs" aria-label="Product images">${thumbs}</div>` : ""}
     </div>`;
 }
 
@@ -117,7 +101,7 @@ async function loadRelated(p: Product): Promise<Product[]> {
     );
     return res.items.filter((x) => x.id !== p.id).slice(0, 6);
   } catch {
-    return localProducts.filter((x) => x.category === p.category && x.id !== p.id).slice(0, 6);
+    return [];
   }
 }
 
@@ -199,10 +183,9 @@ export function initProductPage(): void {
   api
     .get<Product>(`/products/${encodeURIComponent(id)}`)
     .then(mount)
-    .catch(() => {
-      const local = localProducts.find((x) => x.id === id);
-      if (local) mount(local);
-      else renderNotFound();
+    .catch((error: unknown) => {
+      if (error instanceof ApiError && error.status === 404) renderNotFound();
+      else root.innerHTML = `<div class="page-message"><h2>Unable to load this product</h2><p>Please try again.</p><a class="btn btn--dark" href="${escapeHtml(window.location.pathname + window.location.search)}">Try again</a></div>`;
     });
 }
 
@@ -237,7 +220,8 @@ function mount(product: Product): void {
     setHeadTag('meta[property="og:image"]', "meta", "content", product.imageUrls[0]);
   }
 
-  const save = product.oldPrice - product.price;
+  const save = product.oldPrice > product.price ? product.oldPrice - product.price : 0;
+  const discount = save > 0 ? Math.round((save / product.oldPrice) * 100) : 0;
   const disabled = product.stock === "out-of-stock";
   const isWolverineV4Pro = /^razer$/i.test(product.brand.trim()) && /\bwolverine\s*v4\s*pro\b/i.test(product.name);
   let selectedColour: string | undefined = product.colours?.length ? product.colours[0] : undefined;
@@ -245,13 +229,16 @@ function mount(product: Product): void {
 
   void loadRelated(product).then((related) => {
     const rail = document.getElementById("related-rail");
-    if (rail) rail.innerHTML = related.map(productCard).join("");
+    if (rail) {
+      rail.innerHTML = related.map(productCard).join("");
+      if (!related.length) rail.closest("section")?.remove();
+    }
   });
 
   root.innerHTML = `
-    <div class="container pd-breadcrumb">
-      <a href="/">Home</a> / <a href="/shop.html">Shop</a> / <span>${escapeHtml(product.brand)}</span>
-    </div>
+    <nav class="container pd-breadcrumb" aria-label="Breadcrumb">
+      <a href="/">Home</a><span aria-hidden="true">/</span><a href="/shop.html">Shop</a><span aria-hidden="true">/</span><span aria-current="page">${escapeHtml(product.name)}</span>
+    </nav>
 
     <div class="container pd-layout" ${isWolverineV4Pro ? 'id="product-purchase"' : ""}>
       ${galleryHtml(product)}
@@ -260,16 +247,16 @@ function mount(product: Product): void {
         <div class="pd-brand">${escapeHtml(product.brand)}</div>
         <h1 class="pd-title">${escapeHtml(product.name)}</h1>
 
-        <div class="pd-rating">
+        ${product.rating > 0 ? `<div class="pd-rating" aria-label="Rated ${product.rating.toFixed(1)} out of 5">
           <span class="stars">${stars(product.rating)}</span>
           <span>${product.rating.toFixed(1)}</span>
-        </div>
+        </div>` : ""}
 
         <div class="pd-price">
           <strong>${formatBDT(product.price)}</strong>
-          <s>${formatBDT(product.oldPrice)}</s>
-          ${save > 0 ? `<span class="pd-save">Save ${formatBDT(save)}</span>` : ""}
+          ${save > 0 ? `<s>${formatBDT(product.oldPrice)}</s><span class="pd-save">${discount}% OFF</span>` : ""}
         </div>
+        ${save > 0 ? `<p class="pd-savings">You save ${formatBDT(save)}</p>` : ""}
 
         <div class="pd-stock">${stockBadge(product)}</div>
 
@@ -282,7 +269,7 @@ function mount(product: Product): void {
                 ${product.colours
                   .map(
                     (c) =>
-                      `<button class="pd-colour ${c === selectedColour ? "is-active" : ""}" data-colour="${escapeHtml(c)}">${escapeHtml(c)}</button>`,
+                      `<button type="button" class="pd-colour ${c === selectedColour ? "is-active" : ""}" data-colour="${escapeHtml(c)}" aria-pressed="${c === selectedColour}">${escapeHtml(c)}</button>`,
                   )
                   .join("")}
               </div>
@@ -293,9 +280,9 @@ function mount(product: Product): void {
         <div class="pd-option">
           <div class="pd-option__label">Quantity</div>
           <div class="qty-stepper">
-            <button id="qty-minus" type="button">−</button>
-            <input id="qty-input" type="number" min="1" max="50" value="1" readonly />
-            <button id="qty-plus" type="button">+</button>
+            <button id="qty-minus" type="button" aria-label="Decrease quantity">−</button>
+            <output id="qty-input" aria-live="polite">1</output>
+            <button id="qty-plus" type="button" aria-label="Increase quantity">+</button>
           </div>
         </div>
 
@@ -306,21 +293,22 @@ function mount(product: Product): void {
           <button class="btn btn--outline btn--lg" id="buy-now" ${disabled ? "disabled" : ""}>
             Buy Now
           </button>
+          <button type="button" class="btn btn--outline btn--lg wishlist-add" data-product-id="${escapeHtml(product.id)}" aria-pressed="${wishlist.has(product.id)}">${wishlist.has(product.id) ? "♥ Added" : "♡ Wishlist"}</button>
         </div>
 
-        ${
-          product.description
-            ? `<p class="pd-desc">${escapeHtml(product.description)}</p>`
-            : `<p class="pd-desc">Genuine product with official warranty support. Delivered across Bangladesh — cash on delivery or bKash.</p>`
-        }
+        <div class="pd-service-grid">
+          <div class="pd-service"><span class="pd-service__icon" aria-hidden="true">↗</span><div><strong>Delivery across Bangladesh</strong><span>${product.price >= FREE_DELIVERY_THRESHOLD ? "Free delivery on this item" : `Free delivery from ${formatBDT(FREE_DELIVERY_THRESHOLD)}`}</span></div></div>
+          <div class="pd-service"><span class="pd-service__icon" aria-hidden="true">◈</span><div><strong>Payment options</strong><span>Cash on delivery or bKash at checkout</span></div></div>
+        </div>
       </div>
     </div>
 
     ${isWolverineV4Pro ? '<div id="wolverine-experience-placeholder"></div>' : ""}
 
-    <div class="container pd-specs">
-      <h2 class="pd-section-title">Specifications</h2>
-      <div class="pd-spec-table">${specsHtml(product)}</div>
+    <div class="container pd-details">
+      <div class="pd-details__intro"><span class="pd-eyebrow">PRODUCT DETAILS</span><h2 class="pd-section-title">Get to know your gear</h2></div>
+      ${product.description ? `<section class="pd-description"><h3>Overview</h3><p>${escapeHtml(product.description)}</p></section>` : ""}
+      ${specsHtml(product) ? `<section class="pd-specs"><h3>Specifications</h3><div class="pd-spec-table">${specsHtml(product)}</div></section>` : ""}
     </div>
 
     <section class="section section--gray">
@@ -337,12 +325,22 @@ function mount(product: Product): void {
       </div>
     </section>`;
 
+  const mainImage = root.querySelector<HTMLImageElement>(".pd-gallery__image");
+  mainImage?.addEventListener("error", () => {
+    const main = root.querySelector<HTMLElement>("#gallery-main");
+    if (main) main.innerHTML = `<span class="pd-gallery__emoji" role="img" aria-label="Product image unavailable">${EMOJI[product.category] ?? "🎮"}</span>`;
+  });
+  root.querySelectorAll<HTMLImageElement>(".pd-thumb img").forEach((image) => {
+    image.addEventListener("error", () => image.closest(".pd-thumb")?.remove());
+  });
+
   // -- Colour picker --------------------------------------------------
   const colourButtons = root.querySelectorAll<HTMLButtonElement>(".pd-colour");
   colourButtons.forEach((btn) =>
     btn.addEventListener("click", () => {
-      colourButtons.forEach((b) => b.classList.remove("is-active"));
+      colourButtons.forEach((b) => { b.classList.remove("is-active"); b.setAttribute("aria-pressed", "false"); });
       btn.classList.add("is-active");
+      btn.setAttribute("aria-pressed", "true");
       selectedColour = btn.dataset.colour;
       const label = document.getElementById("colour-label");
       if (label) label.textContent = selectedColour ?? "Choose one";
@@ -350,29 +348,27 @@ function mount(product: Product): void {
   );
 
   // -- Quantity stepper ------------------------------------------------
-  const qtyInput = document.getElementById("qty-input") as HTMLInputElement | null;
+  const qtyInput = root.querySelector<HTMLOutputElement>("#qty-input");
   document.getElementById("qty-minus")?.addEventListener("click", () => {
     qty = Math.max(1, qty - 1);
-    if (qtyInput) qtyInput.value = String(qty);
+    if (qtyInput) qtyInput.textContent = String(qty);
   });
   document.getElementById("qty-plus")?.addEventListener("click", () => {
     qty = Math.min(50, qty + 1);
-    if (qtyInput) qtyInput.value = String(qty);
+    if (qtyInput) qtyInput.textContent = String(qty);
   });
 
   // -- Gallery thumb click --------------------------------------------
   root.querySelectorAll<HTMLButtonElement>(".pd-thumb").forEach((thumb) =>
     thumb.addEventListener("click", () => {
-      root.querySelectorAll(".pd-thumb").forEach((t) => t.classList.remove("is-active"));
+      root.querySelectorAll(".pd-thumb").forEach((t) => { t.classList.remove("is-active"); t.setAttribute("aria-pressed", "false"); });
       thumb.classList.add("is-active");
+      thumb.setAttribute("aria-pressed", "true");
       const main = document.getElementById("gallery-main");
       const src = thumb.dataset.src;
-      const rotate = thumb.dataset.rotate;
       if (main && src) {
-        main.innerHTML = `<img src="${escapeHtml(src)}" alt="${escapeHtml(product.name)}" style="width:100%;height:100%;object-fit:cover;" />`;
-      } else if (main && rotate !== undefined) {
-        const emoji = main.querySelector<HTMLElement>(".pd-gallery__emoji");
-        if (emoji) emoji.style.transform = `rotate(${rotate})`;
+        const image = main.querySelector<HTMLImageElement>("img");
+        if (image) image.src = src;
       }
     }),
   );
@@ -395,17 +391,6 @@ function mount(product: Product): void {
   });
 
   // -- Wishlist button ---------------------------------------------------
-  const wishlistBtn = document.createElement("button");
-  wishlistBtn.type = "button";
-  wishlistBtn.className = "btn btn--outline btn--lg wishlist-add";
-  wishlistBtn.dataset.productId = product.id;
-  wishlistBtn.innerHTML = wishlist.has(product.id) ? "<span>♥ Added</span>" : "<span>♥ Wishlist</span>";
-  wishlistBtn.style.marginLeft = "10px";
-  wishlistBtn.title = "Add to wishlist";
-
-  const addToCartBtn = document.getElementById("add-to-cart");
-  addToCartBtn?.parentElement?.appendChild(wishlistBtn);
-
   if (isWolverineV4Pro) {
     const placeholder = root.querySelector<HTMLElement>("#wolverine-experience-placeholder");
     if (placeholder) {
