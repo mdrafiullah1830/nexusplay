@@ -65,7 +65,9 @@ function initAnimationSystems(): void {
   });
   
   // 4. 3D tilt on cards/tiles (delegated for dynamic content)
-  initTilt3DDelegated(document.body, '.p-card, .tile, .trend-card, .cat-tile', {
+  initTilt3DDelegated(document.body, page === 'shop'
+    ? '.tile, .trend-card, .cat-tile'
+    : '.p-card, .tile, .trend-card, .cat-tile', {
     maxAngle: 8,
     perspective: 1100,
     scale: 1.02,
