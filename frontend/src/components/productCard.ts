@@ -135,7 +135,7 @@ export function bindProductCardNavigation(): void {
 
     if (button.disabled) return;
 
-    if (product.colours?.length && product.stock === "in-stock") {
+    if (product.colours?.length) {
       // Colour choice happens on the detail page
       window.location.href = `/product.html?id=${encodeURIComponent(product.id)}`;
       return;

@@ -2,6 +2,7 @@
 // NEXUSPLAY — Cart page
 // ============================================================
 import { cart, formatBDT } from "../services/cart";
+import { escapeHtml } from "../utils/html";
 
 const EMOJI: Record<string, string> = {
   controllers: "🎮",
@@ -39,12 +40,12 @@ export function initCartPage(): void {
           ${lines
             .map(
               (l) => `
-            <div class="cart-line" data-id="${l.id}" data-colour="${l.colour ?? ""}">
+            <div class="cart-line" data-id="${escapeHtml(l.id)}" data-colour="${escapeHtml(l.colour ?? "")}">
               <div class="cart-line__img">${EMOJI[l.category] ?? "🎮"}</div>
               <div class="cart-line__info">
-                <div class="cart-line__brand">${l.brand}</div>
-                <div class="cart-line__name">${l.name}</div>
-                ${l.colour ? `<div class="cart-line__meta">Colour: ${l.colour}</div>` : ""}
+                <div class="cart-line__brand">${escapeHtml(l.brand)}</div>
+                <div class="cart-line__name">${escapeHtml(l.name)}</div>
+                ${l.colour ? `<div class="cart-line__meta">Colour: ${escapeHtml(l.colour)}</div>` : ""}
                 <div class="cart-line__price">
                   <strong>${formatBDT(l.price)}</strong>
                   ${l.oldPrice > l.price ? `<s>${formatBDT(l.oldPrice)}</s>` : ""}
