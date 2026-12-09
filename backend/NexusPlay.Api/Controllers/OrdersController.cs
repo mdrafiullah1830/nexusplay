@@ -68,6 +68,22 @@ public class OrdersController : ControllerBase
         if (method is not ("cod" or "bkash"))
             return BadRequest(new { message = "Payment method must be 'cod' or 'bkash'" });
 
+        var userId = User.Identity?.IsAuthenticated == true
+            ? (User.FindFirstValue("sub") ?? User.FindFirstValue(ClaimTypes.NameIdentifier))
+            : null;
+        var keyHash = idempotencyKey.Length == 0 ? null
+            : Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(idempotencyKey)));
+        if (keyHash is not null)
+        {
+            var existing = await _orders.FindByIdempotencyKeyAsync(keyHash, ct);
+            if (existing is not null)
+            {
+                if (!MatchesOriginalRequest(existing, req, phone, method, userId))
+                    return Conflict(new { message = "This idempotency key was already used for a different order." });
+                return CreatedAtAction(nameof(Track), new { orderNo = existing.OrderNo }, existing);
+            }
+        }
+
         var items = new List<OrderItem>();
         var seen = new HashSet<(string, string?)>();
         foreach (var line in req.Items)
@@ -106,9 +122,6 @@ public class OrdersController : ControllerBase
         if (req.ExpectedTotal is decimal expected && expected != subtotal + deliveryFee)
             return Conflict(new { message = "Prices changed. Review your cart before placing the order." });
 
-        var userId = User.Identity?.IsAuthenticated == true
-            ? (User.FindFirstValue("sub") ?? User.FindFirstValue(ClaimTypes.NameIdentifier))
-            : null;
         var order = new Order
         {
             OrderNo = GenerateOrderNo(),
@@ -136,7 +149,7 @@ public class OrdersController : ControllerBase
         if (idempotencyKey.Length > 0)
         {
             fingerprint = Fingerprint(order);
-            order.IdempotencyKey = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(idempotencyKey)));
+            order.IdempotencyKey = keyHash;
             order.RequestFingerprint = fingerprint;
         }
 
@@ -229,7 +242,14 @@ public class OrdersController : ControllerBase
                </html>
                """;
 
-            await _emails.SendAsync(email, subject, body);
+            try
+            {
+                await _emails.SendAsync(email, subject, body);
+            }
+            catch (Exception ex)
+            {
+                _logger.LogWarning(ex, "Order confirmation email failed for {OrderNo}", order.OrderNo);
+            }
         }
 
         // SMS confirmation
@@ -272,6 +292,37 @@ public class OrdersController : ControllerBase
         var stamp = DateTime.UtcNow.ToString("yyMMdd");
         var suffix = Convert.ToHexString(RandomNumberGenerator.GetBytes(5));
         return $"NP{stamp}{suffix}";
+    }
+
+    private static bool MatchesOriginalRequest(Order existing, PlaceOrderRequest req, string phone,
+        string method, string? userId)
+    {
+        if (req.ExpectedTotal is decimal total && total != existing.Total) return false;
+        if (req.Items.Count != existing.Items.Count) return false;
+        for (var i = 0; i < req.Items.Count; i++)
+        {
+            var line = req.Items[i];
+            var item = existing.Items[i];
+            var colour = string.IsNullOrWhiteSpace(line?.Colour) ? null : line.Colour.Trim();
+            if (line is null || line.ProductId != item.ProductId || line.Qty != item.Qty || colour != item.Colour)
+                return false;
+        }
+
+        var original = new Order
+        {
+            UserId = userId,
+            Customer = new CustomerInfo
+            {
+                Name = req.Customer.Name.Trim(), Phone = phone, Email = req.Customer.Email?.Trim(),
+                Address = req.Customer.Address.Trim(), City = req.Customer.City?.Trim(),
+                Area = req.Customer.Area?.Trim(), Note = req.Customer.Note?.Trim(),
+            },
+            Items = existing.Items,
+            PaymentMethod = method,
+            BkashTrxId = method == "bkash" ? req.BkashTrxId?.Trim() : null,
+            Subtotal = existing.Subtotal, DeliveryFee = existing.DeliveryFee, Total = existing.Total,
+        };
+        return string.Equals(existing.RequestFingerprint, Fingerprint(original), StringComparison.Ordinal);
     }
 
     private static string Fingerprint(Order order)

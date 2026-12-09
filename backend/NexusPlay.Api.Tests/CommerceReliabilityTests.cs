@@ -49,7 +49,7 @@ public class CommerceReliabilityTests
         var firstOrder = Assert.IsType<Order>(Assert.IsType<CreatedAtActionResult>(first.Result).Value);
         var replayOrder = Assert.IsType<Order>(Assert.IsType<CreatedAtActionResult>(replay.Result).Value);
         Assert.Equal(firstOrder.OrderNo, replayOrder.OrderNo);
-        orders.Verify(repo => repo.CreateOrGetAsync(It.IsAny<Order>(), It.IsAny<CancellationToken>()), Times.Exactly(2));
+        orders.Verify(repo => repo.CreateOrGetAsync(It.IsAny<Order>(), It.IsAny<CancellationToken>()), Times.Once);
         sms.Verify(service => service.SendAsync(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<CancellationToken>()), Times.Once);
     }
 
@@ -67,6 +67,58 @@ public class CommerceReliabilityTests
         var replay = await controller.Place(changedRequest, CancellationToken.None);
 
         Assert.IsType<ConflictObjectResult>(replay.Result);
+    }
+
+    [Fact]
+    public async Task RetryReturnsExistingOrderEvenWhenProductWasRemoved()
+    {
+        var products = new Mock<IProductRepository>();
+        products.SetupSequence(repo => repo.GetAsync("product-1", It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new Product { Id = "product-1", Name = "Controller", Price = 1000, Stock = "in-stock" })
+            .ReturnsAsync((Product?)null);
+        var (controller, _, _) = CreateController(products);
+        SetIdempotencyKey(controller, "5c7d80c0-b313-4faf-9b9f-6d7100f72003");
+
+        var first = await controller.Place(CreateRequest(), CancellationToken.None);
+        var retry = await controller.Place(CreateRequest(), CancellationToken.None);
+
+        Assert.Equal(
+            Assert.IsType<Order>(Assert.IsType<CreatedAtActionResult>(first.Result).Value).OrderNo,
+            Assert.IsType<Order>(Assert.IsType<CreatedAtActionResult>(retry.Result).Value).OrderNo);
+        products.Verify(repo => repo.GetAsync("product-1", It.IsAny<CancellationToken>()), Times.Once);
+    }
+
+    [Fact]
+    public async Task EmailFailureDoesNotPreventSmsConfirmation()
+    {
+        var email = new Mock<IEmailService>();
+        email.Setup(service => service.SendAsync(It.IsAny<string>(), It.IsAny<string>(),
+            It.IsAny<string>(), It.IsAny<CancellationToken>())).ThrowsAsync(new Exception("SMTP unavailable"));
+        var (controller, _, sms) = CreateController(emailOverride: email);
+        var request = CreateRequest() with
+        {
+            Customer = new CustomerDto("Customer", "01712345678", "customer@example.com", "House 1", null, null, null),
+        };
+
+        var result = await controller.Place(request, CancellationToken.None);
+
+        Assert.IsType<CreatedAtActionResult>(result.Result);
+        sms.Verify(service => service.SendAsync(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<CancellationToken>()), Times.Once);
+    }
+
+    [Fact]
+    public async Task ReviewRatingsAreAveragedFromSavedReviews()
+    {
+        var product = new Product { Id = "product-1", Reviews = ["First: Good (Rating: 3)"] };
+        var products = new Mock<IProductRepository>();
+        products.Setup(repo => repo.GetAsync("product-1", It.IsAny<CancellationToken>())).ReturnsAsync(product);
+        products.Setup(repo => repo.ReplaceAsync(product, It.IsAny<CancellationToken>())).ReturnsAsync(true);
+        var controller = new ReviewsController(products.Object);
+
+        var result = await controller.Submit("product-1", new ReviewDto { UserName = "Second", Comment = "Great", Rating = 5 }, CancellationToken.None);
+
+        Assert.IsType<OkObjectResult>(result);
+        Assert.Equal(4, product.Rating);
     }
 
     [Fact]
@@ -216,10 +268,12 @@ public class CommerceReliabilityTests
     }
 
     private static (OrdersController Controller, Mock<IOrderRepository> Orders, Mock<ISmsService> Sms)
-        CreateController()
+        CreateController(Mock<IProductRepository>? productsOverride = null, Mock<IEmailService>? emailOverride = null)
     {
         var savedOrders = new Dictionary<string, Order>(StringComparer.Ordinal);
         var orders = new Mock<IOrderRepository>();
+        orders.Setup(repo => repo.FindByIdempotencyKeyAsync(It.IsAny<string>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync((string key, CancellationToken _) => savedOrders.GetValueOrDefault(key));
         orders
             .Setup(repo => repo.CreateOrGetAsync(It.IsAny<Order>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync((Order order, CancellationToken _) =>
@@ -230,8 +284,8 @@ public class CommerceReliabilityTests
                 return (order, true);
             });
 
-        var products = new Mock<IProductRepository>();
-        products
+        var products = productsOverride ?? new Mock<IProductRepository>();
+        if (productsOverride is null) products
             .Setup(repo => repo.GetAsync("product-1", It.IsAny<CancellationToken>()))
             .ReturnsAsync(new Product
             {
@@ -249,7 +303,7 @@ public class CommerceReliabilityTests
                 It.IsAny<string>(),
                 It.IsAny<CancellationToken>()))
             .Returns(Task.CompletedTask);
-        var email = new Mock<IEmailService>();
+        var email = emailOverride ?? new Mock<IEmailService>();
         var controller = new OrdersController(
             orders.Object,
             products.Object,

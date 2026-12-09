@@ -42,11 +42,11 @@ public class ReviewsController : ControllerBase
             double sum = 0;
             foreach (var rev in product.Reviews)
             {
-                var last = rev.LastIndexOf("Rating: ");
-                if (last >= 0)
+                var last = rev.LastIndexOf("(Rating: ", StringComparison.Ordinal);
+                if (last >= 0 && rev.EndsWith(")", StringComparison.Ordinal))
                 {
-                    var ratingStr = rev.Substring(last + 8);
-                    if (double.TryParse(ratingStr, out double r))
+                    var ratingStr = rev[(last + 9)..^1];
+                    if (int.TryParse(ratingStr, out var r) && r is >= 1 and <= 5)
                         sum += r;
                 }
             }
