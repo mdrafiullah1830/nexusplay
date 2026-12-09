@@ -337,6 +337,8 @@ export function initShopPage(): void {
       return;
     }
     if (target.closest("#filter-clear")) {
+      if (queryTimer) clearTimeout(queryTimer);
+      queryTimer = null;
       state = { sort: "featured", page: 1 };
       writeState(state);
       updateSidebar();
@@ -376,6 +378,8 @@ export function initShopPage(): void {
 
   grid.addEventListener("click", (event) => {
     if ((event.target as HTMLElement).closest("[data-clear-filters]")) {
+      if (queryTimer) clearTimeout(queryTimer);
+      queryTimer = null;
       state = { sort: "featured", page: 1 };
       writeState(state);
       updateSidebar();

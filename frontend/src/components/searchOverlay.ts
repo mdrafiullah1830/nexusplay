@@ -159,6 +159,8 @@ export function initSearch(signal: AbortSignal): SearchApi {
   };
 
   const renderIdle = (): void => {
+    // Invalidate any in-flight request before showing the idle suggestions.
+    ++queryToken;
     const recent = readRecent();
     const popular: { label: string; value: string }[] = [
       { label: "GameSir", value: "GameSir" },
@@ -251,6 +253,9 @@ export function initSearch(signal: AbortSignal): SearchApi {
   };
 
   const close = (restoreFocus = false): void => {
+    if (searchTimer) clearTimeout(searchTimer);
+    searchTimer = null;
+    ++queryToken;
     const wasOpen = panel.classList.contains("is-open");
     panel.classList.remove("is-open");
     button.setAttribute("aria-expanded", "false");
@@ -270,7 +275,13 @@ export function initSearch(signal: AbortSignal): SearchApi {
 
   input.addEventListener("input", () => {
     if (searchTimer) clearTimeout(searchTimer);
+    ++queryToken;
     const value = input.value;
+    if (!value.trim()) {
+      searchTimer = null;
+      renderIdle();
+      return;
+    }
     searchTimer = setTimeout(() => void renderQuery(value), SEARCH_DEBOUNCE_MS);
   }, { signal });
 

@@ -328,7 +328,10 @@ function mount(product: Product): void {
   const mainImage = root.querySelector<HTMLImageElement>(".pd-gallery__image");
   mainImage?.addEventListener("error", () => {
     const main = root.querySelector<HTMLElement>("#gallery-main");
-    if (main) main.innerHTML = `<span class="pd-gallery__emoji" role="img" aria-label="Product image unavailable">${EMOJI[product.category] ?? "🎮"}</span>`;
+    mainImage.style.display = "none";
+    if (main && !main.querySelector(".pd-gallery__emoji")) {
+      main.insertAdjacentHTML("beforeend", `<span class="pd-gallery__emoji" role="img" aria-label="Product image unavailable">${EMOJI[product.category] ?? "🎮"}</span>`);
+    }
   });
   root.querySelectorAll<HTMLImageElement>(".pd-thumb img").forEach((image) => {
     image.addEventListener("error", () => image.closest(".pd-thumb")?.remove());
@@ -368,7 +371,11 @@ function mount(product: Product): void {
       const src = thumb.dataset.src;
       if (main && src) {
         const image = main.querySelector<HTMLImageElement>("img");
-        if (image) image.src = src;
+        if (image) {
+          main.querySelector(".pd-gallery__emoji")?.remove();
+          image.style.display = "";
+          image.src = src;
+        }
       }
     }),
   );
