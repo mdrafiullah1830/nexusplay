@@ -5,7 +5,7 @@ body[data-page="home"] .product-stories { background: #050a12; }
   --scroll-progress: 0;
   --accent: 65, 159, 255;
   position: relative;
-  height: 400vh;
+  height: 220vh;
   color: #f6faff;
   background: radial-gradient(ellipse at 50% 42%, #102138 0%, #091321 46%, #050a12 90%);
   isolation: isolate;
@@ -215,7 +215,7 @@ body[data-page="home"] .product-stories { background: #050a12; }
 }
 
 @media (max-width: 600px) {
-  .product-story { height: 330vh; }
+  .product-story { height: 200vh; }
   .product-story__sticky { min-height: 500px; }
   .product-story__topline { top: 4%; font-size: 8px; }
   .product-story__copy { top: 11%; left: 6%; max-width: 86%; }
