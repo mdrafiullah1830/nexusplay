@@ -1294,6 +1294,10 @@ textarea {
 
 // -- Modal -----------------------------------------------------
 .modal {
+  &[hidden] {
+    display: none;
+  }
+
   position: fixed;
   inset: 0;
   background: rgba(0, 0, 0, 0.5);
@@ -1325,6 +1329,8 @@ textarea {
   }
 
   &__close {
+    min-width: 44px;
+    min-height: 44px;
     background: none;
     border: none;
     font-size: 1.5rem;

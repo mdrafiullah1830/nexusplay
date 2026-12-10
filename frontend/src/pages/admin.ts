@@ -74,7 +74,7 @@ export function initAdminPage(): void {
       <div class="modal__box">
         <div class="modal__head">
           <h2 id="modal-title">Add Product</h2>
-          <button class="modal__close" id="modal-close">✕</button>
+          <button type="button" class="modal__close" id="modal-close" aria-label="Close product form">✕</button>
         </div>
         <form id="product-form" class="modal__form">
           <input type="hidden" name="id" />
@@ -379,8 +379,10 @@ export function initAdminPage(): void {
   const productForm = document.getElementById("product-form") as HTMLFormElement;
   const modalTitle = document.getElementById("modal-title")!;
   const formError = document.getElementById("product-form-error")!;
+  let modalTrigger: HTMLElement | null = null;
 
   function openModal(product?: Product): void {
+    modalTrigger = document.activeElement instanceof HTMLElement ? document.activeElement : null;
     modalTitle.textContent = product ? "Edit Product" : "Add Product";
     formError.hidden = true;
     const p = product ?? EMPTY_PRODUCT;
@@ -403,16 +405,21 @@ export function initAdminPage(): void {
     set("connectivity", p.connectivity ?? "");
 
     modal.hidden = false;
+    document.getElementById("modal-close")?.focus();
   }
 
   function closeModal(): void {
     modal.hidden = true;
     productForm.reset();
+    modalTrigger?.focus();
   }
 
   document.getElementById("modal-close")?.addEventListener("click", closeModal);
   modal.addEventListener("click", (e) => {
     if (e.target === modal) closeModal();
+  });
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape" && !modal.hidden) closeModal();
   });
 
   productForm.addEventListener("submit", async (e) => {
