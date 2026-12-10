@@ -41,35 +41,83 @@
   <body data-page="home">
     <div id="navbar-root"></div>
     <main id="main-content">
-      <section class="video-hero" aria-label="CtrlZoneBD introduction">
-        <div class="video-hero__inner">
-          <h1 class="sr-only">CtrlZoneBD gaming controllers and accessories</h1>
-          <video class="video-hero__video" id="hero-video" src="/CTRLZONEBD-light.mp4" width="3000" height="320" autoplay muted loop playsinline preload="auto" aria-label="Animated CtrlZoneBD introduction"></video>
+      <section class="precision-hero" aria-labelledby="home-title">
+        <div class="precision-hero__inner">
+          <div class="precision-hero__copy">
+            <p class="precision-eyebrow"><span aria-hidden="true"></span> CTRLZONEBD / GEAR FOR YOUR NEXT MOVE</p>
+            <h1 id="home-title">Gaming controllers, keyboards &amp; mice.</h1>
+            <p class="precision-hero__intro">Explore precision gaming gear from leading brands, with delivery across Bangladesh and support from a local team.</p>
+            <div class="precision-hero__actions">
+              <a class="precision-button" href="/shop.html?category=controllers">Shop controllers <span aria-hidden="true">→</span></a>
+              <a class="precision-text-link" href="#gear-categories">Explore all gear <span aria-hidden="true">↓</span></a>
+            </div>
+            <div class="precision-hero__brand" aria-label="CtrlZoneBD brand animation">
+              <video id="hero-video" class="precision-hero__video" width="3000" height="320" muted loop playsinline preload="none" poster="/ctrlzonebd-logo.svg" aria-hidden="true"></video>
+              <span>SELECTED FOR PLAY. READY FOR THE SETUP.</span>
+            </div>
+          </div>
+          <div class="precision-hero__visual">
+            <span class="precision-hero__index" aria-hidden="true">01 — CONTROL</span>
+            <img src="/showcase/controller.webp?v=showcase-1" alt="GameSir G7 Pro Phantom Blade Zero Edition controller" width="1412" height="1114" fetchpriority="high" />
+            <p class="precision-hero__caption"><span>FIND YOUR FEEL</span><strong>Better control starts here.</strong></p>
+          </div>
         </div>
       </section>
 
-      <div class="product-stories" id="product-stories" aria-label="Explore controllers, keyboards and mice"></div>
-
-      <section class="signal-strip" aria-label="CtrlZoneBD shopping services">
-        <div class="signal-strip__inner">
-          <div><span class="signal-strip__number">01</span><strong>Delivery across Bangladesh</strong></div>
-          <div><span class="signal-strip__number">02</span><strong>COD &amp; bKash checkout</strong></div>
-          <div><span class="signal-strip__number">03</span><strong>Order tracking</strong></div>
-          <div><span class="signal-strip__number">04</span><strong>After-sales support</strong></div>
+      <section class="home-categories" id="gear-categories" aria-labelledby="categories-title">
+        <div class="home-section-head">
+          <div>
+            <p class="precision-eyebrow">THE GEAR GUIDE / 01—03</p>
+            <h2 id="categories-title">Start with your setup.</h2>
+          </div>
+          <p>Three ways to find the right feel for the way you play.</p>
+        </div>
+        <div class="home-category-grid">
+          <a class="home-category home-category--controller" href="/shop.html?category=controllers">
+            <span class="home-category__number">01 / CONTROL</span>
+            <img src="/showcase/controller.webp?v=showcase-1" alt="" width="1412" height="1114" loading="lazy" />
+            <span class="home-category__foot"><strong>Controllers</strong><span aria-hidden="true">↗</span></span>
+          </a>
+          <a class="home-category home-category--keyboard" href="/shop.html?category=keyboards">
+            <span class="home-category__number">02 / TYPE</span>
+            <img src="/showcase/keyboard.png" alt="" width="1999" height="786" loading="lazy" />
+            <span class="home-category__foot"><strong>Keyboards</strong><span aria-hidden="true">↗</span></span>
+          </a>
+          <a class="home-category home-category--mouse" href="/shop.html?category=mice">
+            <span class="home-category__number">03 / TRACK</span>
+            <img src="/showcase/mouse.png" alt="" width="1086" height="1448" loading="lazy" />
+            <span class="home-category__foot"><strong>Mice</strong><span aria-hidden="true">↗</span></span>
+          </a>
         </div>
       </section>
 
-      <section class="section section--signal" id="shop-now">
-        <div class="section__head section__head--signal">
-          <div><p class="section__eyebrow">EXPLORE THE FULL LINEUP</p><h2 class="section__title">Find your gear.</h2><p class="section__intro">Browse all controllers and accessories in one place.</p></div>
-          <a class="hero__btn" href="/shop.html">Shop Now <span aria-hidden="true">→</span></a>
+      <div class="product-stories" id="product-stories"></div>
+
+      <section class="home-products" id="selected-gear" aria-labelledby="selected-gear-title">
+        <div class="home-section-head">
+          <div>
+            <p class="precision-eyebrow">THE EDIT / AVAILABLE NOW</p>
+            <h2 id="selected-gear-title">A closer look at the lineup.</h2>
+          </div>
+          <a class="precision-text-link" href="/shop.html">Shop all gear <span aria-hidden="true">↗</span></a>
+        </div>
+        <p class="home-products__status" id="home-products-status" role="status" aria-live="polite">Loading selected gear…</p>
+        <div class="home-product-grid" id="home-products" aria-busy="true"></div>
+      </section>
+
+      <section class="home-trust" aria-label="Shopping with CtrlZoneBD">
+        <div class="home-trust__inner">
+          <div><span>01</span><strong>Delivery across Bangladesh</strong></div>
+          <div><span>02</span><strong>Cash on delivery &amp; bKash</strong></div>
+          <div><span>03</span><strong>Order tracking</strong><a href="/track.html">Track an order</a></div>
+          <div><span>04</span><strong>After-sales support</strong></div>
         </div>
       </section>
 
-      <section class="signal-support" id="support-intro">
-        <div class="signal-support__inner">
-          <div><p class="section__eyebrow">NEED A HAND?</p><h2>Good gear deserves<br />good support.</h2></div>
-          <div class="signal-support__copy"><p>Questions about compatibility, pre-orders or an existing order? Talk to the CtrlZoneBD team.</p><a href="#support">Contact support <span aria-hidden="true">↗</span></a></div>
+      <section class="home-support" aria-labelledby="support-title">
+        <div class="home-support__inner">
+          <div><p class="precision-eyebrow">HERE WHEN YOU NEED US</p><h2 id="support-title">Questions about your setup?</h2></div>
+          <div class="home-support__copy"><p>Ask us about compatibility, an order, or finding the right gear.</p><a href="#support">Talk to CtrlZoneBD support <span aria-hidden="true">↗</span></a></div>
         </div>
       </section>
     </main>
