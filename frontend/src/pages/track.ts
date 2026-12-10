@@ -42,15 +42,17 @@ function timelineHtml(order: Order): string {
     </div>`;
   }
 
-  const currentIdx = STEPS.findIndex((s) => s.key === order.status);
-  const effectiveIdx = order.status === "awaiting-verification" ? 1 : currentIdx;
+  const steps = order.paymentMethod === "bkash"
+    ? STEPS
+    : STEPS.filter((step) => step.key !== "awaiting-verification");
+  const currentIdx = steps.findIndex((s) => s.key === order.status);
 
   return `
     <div class="timeline">
-      ${STEPS.map(
+      ${steps.map(
         (s, i) => `
-        <div class="timeline__step ${i <= effectiveIdx ? "is-done" : ""}">
-          <div class="timeline__dot">${i <= effectiveIdx ? "✓" : i + 1}</div>
+        <div class="timeline__step ${i <= currentIdx ? "is-done" : ""}">
+          <div class="timeline__dot">${i <= currentIdx ? "✓" : i + 1}</div>
           <div class="timeline__label">${s.label}</div>
         </div>`,
       ).join("")}
