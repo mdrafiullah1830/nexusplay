@@ -54,6 +54,7 @@ export class ControllerModel implements HardwareModel {
 
   constructor() {
     this.build();
+    this.orbit.visible = false;
   }
 
   setExplode(amount: number): void {

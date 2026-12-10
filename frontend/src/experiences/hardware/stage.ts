@@ -2,11 +2,11 @@
 // NEXUSPLAY — WebGL stage for one hardware story.
 // Owns the renderer, camera, lights and render loop. The renderer is
 // created when the section nears the viewport and released when it
-// leaves, so three sections never hold three live GL contexts.
+// leaves the observation margin; adjacent chapters may briefly overlap.
 // ============================================================
 import * as THREE from "three";
 import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
-import { disposeObject, disposeSharedTextures, haloTexture, lerp, type HardwareModel } from "./core";
+import { disposeObject, haloTexture, lerp, type HardwareModel } from "./core";
 
 export type HardwareKind = "controller" | "keyboard" | "mouse";
 
@@ -19,7 +19,9 @@ const ACCENT: Record<HardwareKind, number> = {
 export function webglAvailable(): boolean {
   try {
     const canvas = document.createElement("canvas");
-    return !!(canvas.getContext("webgl2") || canvas.getContext("webgl"));
+    const context = canvas.getContext("webgl2");
+    context?.getExtension("WEBGL_lose_context")?.loseContext();
+    return !!context;
   } catch {
     return false;
   }
@@ -80,25 +82,20 @@ export class HardwareStage {
           cancelAnimationFrame(this.frame);
           this.frame = 0;
           // Give the GPU memory back once the section is well out of sight.
-          if (this.renderer && !this.isNear()) this.release();
+          if (this.renderer) this.release();
         }
       },
       { rootMargin: "60% 0px" },
     );
     this.observer.observe(this.section);
     window.addEventListener("pointermove", this.onPointer, { passive: true });
-    window.addEventListener("pagehide", this.destroy, { once: true });
+    document.addEventListener("visibilitychange", this.onVisibility);
   }
 
   /** `explode` is 0..1 (assembled → fully open); `progress` is the section's scroll progress. */
   setProgress(explode: number, progress: number): void {
     this.explode = explode;
     this.progress = progress;
-  }
-
-  private isNear(): boolean {
-    const rect = this.section.getBoundingClientRect();
-    return rect.bottom > -window.innerHeight * 2 && rect.top < window.innerHeight * 3;
   }
 
   private onPointer = (event: PointerEvent): void => {
@@ -110,7 +107,7 @@ export class HardwareStage {
     this.loading = true;
     try {
       const model = await createModel(this.kind);
-      if (this.disposed) {
+      if (this.disposed || !this.visible) {
         disposeObject(model.root);
         disposeObject(model.environment);
         return;
@@ -137,16 +134,16 @@ export class HardwareStage {
       scene.add(new THREE.AmbientLight(0xffffff, 0.3));
       const key = new THREE.DirectionalLight(0xffffff, 2.1);
       key.position.set(-5, 9, 7);
-      const rim = new THREE.DirectionalLight(accent, 2.6);
+      const rim = new THREE.DirectionalLight(0xc7d7ee, 2.2);
       rim.position.set(7, 3, -8);
-      const fill = new THREE.PointLight(accent, 28, 30, 1.6);
+      const fill = new THREE.PointLight(accent, 8, 30, 1.6);
       fill.position.set(0, 2.5, 6);
       scene.add(key, rim, fill);
 
       // A pool of coloured light on the floor under the product.
       const poolPlane = new THREE.Mesh(
         new THREE.CircleGeometry(7.5, 64),
-        new THREE.MeshBasicMaterial({ map: haloTexture(), color: accent, transparent: true, opacity: 0.35, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false }),
+        new THREE.MeshBasicMaterial({ map: haloTexture(), color: accent, transparent: true, opacity: 0.07, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false }),
       );
       poolPlane.rotation.x = -Math.PI / 2;
       poolPlane.position.y = model.floorY - 0.01;
@@ -186,8 +183,16 @@ export class HardwareStage {
     this.camera.updateProjectionMatrix();
   }
 
+  private onVisibility = (): void => {
+    if (document.hidden) {
+      cancelAnimationFrame(this.frame);
+      this.frame = 0;
+      this.lastTime = 0;
+    } else this.requestFrame();
+  };
+
   private requestFrame(): void {
-    if (this.frame || !this.visible || !this.renderer) return;
+    if (document.hidden || this.frame || !this.visible || !this.renderer) return;
     this.frame = requestAnimationFrame(this.tick);
   }
 
@@ -209,10 +214,10 @@ export class HardwareStage {
     // Camera: a slow orbit that widens and lifts as the product opens up.
     const spec = this.model.camera;
     const aspect = this.camera.aspect;
-    const fit = Math.max(1, 1.5 / Math.max(0.45, aspect));
+    const fit = Math.max(1, 1.1 / Math.max(0.45, aspect));
     const open = this.smoothExplode;
-    const yaw = Math.sin(this.clock * 0.18) * 0.16 + this.smoothX * 0.18 - open * 0.34 + (this.progress - 0.5) * 0.3;
-    const elevation = spec.elevation + open * 0.2 - this.smoothY * 0.08;
+    const yaw = this.smoothX * 0.055 - open * 0.22 + (this.progress - 0.5) * 0.65;
+    const elevation = spec.elevation + open * 0.2 - this.smoothY * 0.035;
     const distance = spec.distance * fit * lerp(1, 1.12, open);
     this.camera.position.set(
       Math.sin(yaw) * Math.cos(elevation) * distance,
@@ -260,7 +265,6 @@ export class HardwareStage {
       }
     });
     this.environment?.dispose();
-    disposeSharedTextures();
     this.renderer?.dispose();
     this.renderer?.forceContextLoss();
     this.renderer?.domElement.remove();
@@ -278,6 +282,7 @@ export class HardwareStage {
     this.disposed = true;
     this.observer?.disconnect();
     window.removeEventListener("pointermove", this.onPointer);
+    document.removeEventListener("visibilitychange", this.onVisibility);
     this.release();
   };
 }

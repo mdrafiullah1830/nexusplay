@@ -1,36 +1,26 @@
 // ============================================================
 // NEXUSPLAY — Procedural 3D gaming mouse.
-// A sculpted shell, split click buttons, a spinning wheel, an
-// RGB rim and a sensor that sweeps a glowing trail across the desk.
-// When the section opens up, the shell turns to smoked glass so the
-// board and sensor underneath show through.
+// A matte shell and separated mechanical layers, directed by scroll.
+// No autonomous trails or pulsing effects compete with the product.
 // ============================================================
 import * as THREE from "three";
 import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
 import { mergeVertices } from "three/addons/utils/BufferGeometryUtils.js";
 import {
   ExplodeRig,
-  additiveMaterial,
-  clamp01,
   contactShadow,
   glowMaterial,
-  haloSprite,
   metalMaterial,
   pcbTexture,
   plasticMaterial,
-  rgbFlowMaterial,
-  smoothstep,
   type CameraSpec,
   type HardwareModel,
 } from "./core";
 import { mouseButtonPoint, mouseOutline, mouseSurface } from "./shapes";
 
 const BLUE = 0x3b82ff;
-const CYAN = 0x22d3ee;
 const SENSOR_RED = 0xff3355;
 const SCALE = 2.0;
-const TRAIL_POINTS = 140;
-const BLUE_COLOUR = new THREE.Color(BLUE);
 
 /** The desk footprint of the shell as an extrudable shape (y = -z so it lies flat after a -90° turn). */
 function footprint(scale: number): THREE.Shape {
@@ -44,14 +34,15 @@ function footprint(scale: number): THREE.Shape {
 }
 
 /** A curved patch of the shell surface, used for the left and right click buttons. */
-function buttonPatch(u0: number, u1: number, v0: number, v1: number, segU = 20, segV = 16): THREE.BufferGeometry {
+function buttonPatch(u0: number, u1: number, v0: number, v1: number, segU = 36, segV = 30): THREE.BufferGeometry {
   const positions: number[] = [];
   const indices: number[] = [];
   for (let j = 0; j <= segV; j += 1) {
     for (let i = 0; i <= segU; i += 1) {
       const u = u0 + ((u1 - u0) * i) / segU;
       const v = v0 + ((v1 - v0) * j) / segV;
-      positions.push(...mouseButtonPoint(u, v));
+      const [x, y, z] = mouseButtonPoint(u, v, 1);
+      positions.push(x, y + 0.025, z);
     }
   }
   for (let j = 0; j < segV; j += 1) {
@@ -68,9 +59,6 @@ function buttonPatch(u0: number, u1: number, v0: number, v1: number, segU = 20, 
   return geometry;
 }
 
-const pathX = (time: number): number => Math.sin(time * 0.9) * 1.5;
-const pathZ = (time: number): number => Math.sin(time * 1.3 + 1) * 0.7;
-
 export class MouseModel implements HardwareModel {
   readonly root = new THREE.Group();
   readonly environment = new THREE.Group();
@@ -80,120 +68,46 @@ export class MouseModel implements HardwareModel {
 
   private readonly rig = new ExplodeRig();
   private readonly body = new THREE.Group();
-  private readonly patches: THREE.Mesh[] = [];
+  private readonly circuit = new THREE.Group();
   private readonly wheelSpin = new THREE.Group();
   private readonly shellMaterial = plasticMaterial(0x10141d, {
-    metalness: 0.45,
-    roughness: 0.3,
-    clearcoat: 1,
+    metalness: 0.18,
+    roughness: 0.72,
+    clearcoat: 0.08,
     clearcoatRoughness: 0.12,
     side: THREE.DoubleSide,
-    transparent: true,
   });
   private readonly buttonMaterial = plasticMaterial(0x1a2030, {
-    metalness: 0.5,
-    roughness: 0.25,
-    clearcoat: 1,
+    metalness: 0.18,
+    roughness: 0.65,
+    clearcoat: 0.08,
     side: THREE.DoubleSide,
-    transparent: true,
   });
-  private readonly rim = rgbFlowMaterial({ speed: 0.3, span: 1 });
+  private readonly rim = metalMaterial(0x74869b, 0.48);
   private readonly sensorGlow = glowMaterial(SENSOR_RED);
-  private readonly edgeMaterial = new THREE.LineBasicMaterial({ color: BLUE, transparent: true });
-  private readonly trail: THREE.Line;
-  private readonly trailPositions = new Float32Array(TRAIL_POINTS * 3);
-  private readonly ripple: THREE.Mesh;
-  private readonly dot = haloSprite(CYAN, 1.7, 0.85);
   private readonly shadow = contactShadow(7.5, 7.5);
-  private explodeAmount = 0;
 
   constructor() {
-    // The glowing desk trail the sensor leaves behind.
-    const trailGeometry = new THREE.BufferGeometry();
-    trailGeometry.setAttribute("position", new THREE.BufferAttribute(this.trailPositions, 3).setUsage(THREE.DynamicDrawUsage));
-    const colours = new Float32Array(TRAIL_POINTS * 3);
-    for (let i = 0; i < TRAIL_POINTS; i += 1) {
-      const fade = Math.pow(i / (TRAIL_POINTS - 1), 1.6);
-      colours[i * 3] = BLUE_COLOUR.r * fade;
-      colours[i * 3 + 1] = BLUE_COLOUR.g * fade;
-      colours[i * 3 + 2] = BLUE_COLOUR.b * fade;
-    }
-    trailGeometry.setAttribute("color", new THREE.BufferAttribute(colours, 3));
-    this.trail = new THREE.Line(
-      trailGeometry,
-      new THREE.LineBasicMaterial({ vertexColors: true, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false }),
-    );
-    this.trail.frustumCulled = false;
-
-    this.ripple = new THREE.Mesh(new THREE.RingGeometry(0.9, 1.0, 64), additiveMaterial(BLUE, 0.5));
-    this.ripple.rotation.x = -Math.PI / 2;
     this.shadow.position.y = this.floorY + 0.004;
-    this.environment.add(this.shadow, this.trail, this.ripple, this.dot);
-
+    this.environment.add(this.shadow);
     this.build();
   }
 
   setExplode(amount: number): void {
-    this.explodeAmount = amount;
     this.rig.apply(amount);
+    this.circuit.visible = amount > 0.12;
     this.root.position.y = -amount * 1.6;
-
-    // Smoked-glass shell: the closer to fully open, the more you can see through it.
-    const glass = smoothstep((amount - 0.1) / 0.5);
-    const shell = 1 - 0.8 * glass;
-    const buttons = 1 - 0.55 * glass;
-    this.shellMaterial.opacity = shell;
-    this.shellMaterial.depthWrite = shell > 0.96;
-    this.buttonMaterial.opacity = buttons;
-    this.buttonMaterial.depthWrite = buttons > 0.96;
-    this.edgeMaterial.opacity = 0.5 + 0.5 * glass;
   }
 
-  update(time: number, _delta: number, explode: number): void {
-    // The mouse glides around the desk, then settles when the shell opens.
-    const k = 1 - clamp01(explode * 1.4);
-    const px = pathX(time) * k;
-    const pz = pathZ(time) * k;
-    this.root.position.x = px;
-    this.root.position.z = pz;
-    this.body.rotation.y = Math.PI / 2 - Math.cos(time * 0.9) * 0.12 * k;
+  update(_time: number, _delta: number, explode: number): void {
+    this.body.rotation.y = Math.PI / 3;
+    this.wheelSpin.rotation.x = explode * 1.4;
 
-    this.wheelSpin.rotation.x = time * 3.2;
-
-    // Left and right buttons click in turn.
-    const cycle = (time * 1.1) % 2;
-    const side = Math.floor(cycle);
-    const press = Math.sin(clamp01((cycle - side) * 1.8) * Math.PI);
-    this.patches.forEach((patch, i) => {
-      patch.position.y = -(i === side ? press : 0) * 0.03;
-    });
-
-    this.sensorGlow.opacity = 0.6 + 0.4 * Math.sin(time * 5);
-    this.rim.uniforms.uTime.value = time;
-
-    // Trail: replay the path backwards in time so the newest point is under the mouse.
-    for (let i = 0; i < TRAIL_POINTS; i += 1) {
-      const age = (TRAIL_POINTS - 1 - i) * 0.028;
-      this.trailPositions[i * 3] = pathX(time - age) * k;
-      this.trailPositions[i * 3 + 1] = this.floorY + 0.012;
-      this.trailPositions[i * 3 + 2] = pathZ(time - age) * k;
-    }
-    const attribute = this.trail.geometry.getAttribute("position");
-    attribute.needsUpdate = true;
-
-    const phase = (time * 0.7) % 1;
-    this.ripple.position.set(px, this.floorY + 0.014, pz);
-    this.ripple.scale.setScalar(0.25 + phase * 2.6);
-    (this.ripple.material as THREE.MeshBasicMaterial).opacity = (1 - phase) * 0.5;
-    this.dot.position.set(px, this.floorY + 0.05, pz);
-    this.dot.material.opacity = 0.65 + 0.2 * Math.sin(time * 4) - this.explodeAmount * 0.4;
-    this.shadow.position.x = px;
-    this.shadow.position.z = pz;
   }
 
   private build(): void {
     this.body.scale.setScalar(SCALE);
-    this.body.rotation.y = Math.PI / 2; // nose to the left, so the long side faces the camera
+    this.body.rotation.y = Math.PI / 3;
     this.root.add(this.body);
 
     const layer = (): THREE.Group => {
@@ -202,7 +116,8 @@ export class MouseModel implements HardwareModel {
       return group;
     };
     const baseLayer = layer();
-    const pcbLayer = layer();
+    const pcbLayer = this.circuit;
+    this.body.add(pcbLayer);
     const wheelLayer = layer();
     const shellLayer = layer();
     const buttonLayer = layer();
@@ -243,7 +158,7 @@ export class MouseModel implements HardwareModel {
         map: traces,
         emissiveMap: traces,
         emissive: 0xffffff,
-        emissiveIntensity: 0.7,
+        emissiveIntensity: 0.18,
         roughness: 0.5,
         metalness: 0.3,
       }),
@@ -263,11 +178,11 @@ export class MouseModel implements HardwareModel {
     pcbLayer.add(sensorAnchor);
 
     for (const side of [-1, 1]) {
-      const microSwitch = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.26, 0.34), steel);
-      microSwitch.position.set(side * 0.5, 0.25, -0.9);
+      const microSwitch = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.18, 0.3), steel);
+      microSwitch.position.set(side * 0.45, 0.2, -0.9);
       pcbLayer.add(microSwitch);
       const button = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.06, 0.16), glowMaterial(BLUE));
-      button.position.set(side * 0.5, 0.41, -0.9);
+      button.position.set(side * 0.45, 0.32, -0.9);
       pcbLayer.add(button);
     }
     const battery = new THREE.Mesh(new RoundedBoxGeometry(0.75, 0.2, 1.05, 3, 0.06), plasticMaterial(0x16202e, { metalness: 0.3 }));
@@ -313,16 +228,15 @@ export class MouseModel implements HardwareModel {
 
     const rimPoints = mouseOutline(120, 1.012).map(([x, z]) => new THREE.Vector3(x, 0.035, z));
     const rimCurve = new THREE.CatmullRomCurve3(rimPoints, true);
-    shellLayer.add(new THREE.Mesh(new THREE.TubeGeometry(rimCurve, 240, 0.035, 8, true), this.rim));
+    shellLayer.add(new THREE.Mesh(new THREE.TubeGeometry(rimCurve, 180, 0.012, 6, true), this.rim));
 
     // --- click buttons ---------------------------------------------------------
     const ranges: Array<[number, number]> = [[-0.96, -0.14], [0.14, 0.96]];
     for (const [u0, u1] of ranges) {
       const geometry = buttonPatch(u0, u1, -0.93, -0.12);
       const patch = new THREE.Mesh(geometry, this.buttonMaterial);
-      patch.add(new THREE.LineSegments(new THREE.EdgesGeometry(geometry, 40), this.edgeMaterial));
+
       buttonLayer.add(patch);
-      this.patches.push(patch);
     }
     const buttonAnchor = new THREE.Object3D();
     buttonAnchor.position.set(...mouseButtonPoint(-0.55, -0.55));
@@ -332,7 +246,7 @@ export class MouseModel implements HardwareModel {
 
     this.rig.add(pcbLayer, [0, 0.8, 0]);
     this.rig.add(wheelLayer, [0, 1.5, 0], { delay: 0.1 });
-    this.rig.add(shellLayer, [0, 2.4, 0], { delay: 0.15 });
+    this.rig.add(shellLayer, [0, 2.4, 1.2], { delay: 0.15 });
     this.rig.add(buttonLayer, [0, 3.4, 0], { delay: 0.25, rotate: [-0.08, 0, 0] });
     this.setExplode(0);
   }

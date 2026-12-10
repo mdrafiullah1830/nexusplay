@@ -56,6 +56,7 @@ export class KeyboardModel implements HardwareModel {
 
   constructor() {
     this.build();
+    this.grid.visible = false;
   }
 
   setExplode(amount: number): void {
@@ -80,11 +81,11 @@ export class KeyboardModel implements HardwareModel {
         const key = keys[keyIndex];
         const nx = (key.x + width / 2) / width;
         const wave = Math.pow(Math.max(0, Math.sin(nx * 3.4 - time * 1.5 + key.z * 0.22)), 6);
-        const hue = (0.52 + nx * 0.3 + time * 0.03) % 1;
+        const hue = 0.56;
         const hit = this.pressed[keyIndex];
 
         this.waveColour.setHSL(hue, 0.9, 0.55, THREE.SRGBColorSpace);
-        this.colour.copy(this.baseColour).lerp(this.waveColour, wave * 0.85).lerp(this.hitColour, hit * 0.7);
+        this.colour.copy(this.baseColour).lerp(this.waveColour, wave * 0.2).lerp(this.hitColour, hit * 0.7);
         group.mesh.setColorAt(local, this.colour);
 
         this.dummy.position.set(key.x, CAP_Y + wave * 0.05 - hit * 0.3, key.z);
@@ -99,7 +100,7 @@ export class KeyboardModel implements HardwareModel {
       const key = keys[i];
       const nx = (key.x + width / 2) / width;
       const wave = Math.pow(Math.max(0, Math.sin(nx * 3.4 - time * 1.5 + key.z * 0.22)), 6);
-      const hue = (0.52 + nx * 0.3 + time * 0.03) % 1;
+      const hue = 0.56;
       this.colour.setHSL(hue, 1, 0.5, THREE.SRGBColorSpace).multiplyScalar(0.28 + wave * 0.9 + this.pressed[i] * 1.2);
       this.glow.setColorAt(i, this.colour);
 

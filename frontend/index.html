@@ -37,6 +37,11 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@600;700;800;900&family=DM+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
     <link rel="icon" href="/ctrlzonebd-icon.svg" />
+    <script>
+      if (/Safari/.test(navigator.userAgent) && !/Chrome|Chromium|CriOS|FxiOS|Edg/.test(navigator.userAgent)) {
+        document.documentElement.classList.add('hero-media-fallback');
+      }
+    </script>
   </head>
   <body data-page="home">
     <div id="navbar-root"></div>
@@ -45,6 +50,11 @@
         <div class="video-hero__inner">
           <h1 class="sr-only">CtrlZoneBD gaming controllers and accessories</h1>
           <video class="video-hero__video" id="hero-video" src="/CTRLZONEBD-light.mp4" width="3000" height="320" autoplay muted loop playsinline preload="auto" aria-label="Animated CtrlZoneBD introduction"></video>
+          <img class="video-hero__animation" id="hero-animation" src="/CTRLZONEBD-light-animated.webp" width="1500" height="160" loading="eager" decoding="async" alt="Animated CtrlZoneBD introduction" />
+          <div class="video-hero__actions">
+            <a class="hero__btn" href="#story-controller">Explore the hardware <span aria-hidden="true">↓</span></a>
+            <a class="hero__btn hero__btn--ghost" href="/shop.html">Shop the collection <span aria-hidden="true">↗</span></a>
+          </div>
         </div>
       </section>
 

@@ -10,7 +10,8 @@ body[data-page="home"] .video-hero {
   margin: 0 auto;
 }
 
-.video-hero__video {
+.video-hero__video,
+.video-hero__animation {
   display: block;
   width: 100%;
   height: auto;
@@ -18,8 +19,18 @@ body[data-page="home"] .video-hero {
   background: #000;
 }
 
+.video-hero__animation,
+html.hero-media-fallback .video-hero__video {
+  display: none;
+}
+
+html.hero-media-fallback .video-hero__animation {
+  display: block;
+}
+
 html[data-theme="light"] body[data-page="home"] .video-hero,
-html[data-theme="light"] body[data-page="home"] .video-hero__video {
+html[data-theme="light"] body[data-page="home"] .video-hero__video,
+html[data-theme="light"] body[data-page="home"] .video-hero__animation {
   background: #fff;
 }
 

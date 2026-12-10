@@ -1,3 +1,4 @@
+import { escapeHtml } from "../utils/html";
 // ============================================================
 // CTRLZONEBD — Header search overlay
 // Instant client-side search over the static catalogue.
@@ -54,13 +55,6 @@ function addRecent(query: string): void {
   } catch {
     /* storage unavailable — recent searches are optional */
   }
-}
-
-function escapeHtml(value: string): string {
-  return value.replace(/[&<>"']/g, (ch) => {
-    const map: Record<string, string> = { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" };
-    return map[ch];
-  });
 }
 
 function searchCatalogue(raw: string): Product[] {

@@ -7,7 +7,6 @@ import { initNavbar } from "./components/navbar";
 import { wishlist } from "./services/wishlist";
 import { initTheme } from "./services/theme";
 import { initFooter } from "./components/footer";
-import { initHomePage } from "./pages/home";
 import { initShopPage } from "./pages/shop";
 import { initProductPage, initWishlistPage } from "./pages/product";
 import { initCartPage } from "./pages/cart";
@@ -74,7 +73,7 @@ function initAnimationSystems(): void {
   });
   
   // 5. Magnetic attraction on interactive elements (using initMagnetic for each)
-  document.querySelectorAll<HTMLElement>('.btn, .hero__btn, .tile, .trend-card').forEach(el => {
+  document.querySelectorAll<HTMLElement>('.btn, .hero__btn').forEach(el => {
     if (el.closest('.video-hero')) return;
     initMagnetic(el, { radius: 40, strength: 0.25 });
   });
@@ -101,7 +100,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
   switch (page) {
     case "home":
-      initHomePage();
+      void import("./pages/home").then(({ initHomePage }) => initHomePage()).catch(console.error);
       break;
     case "shop":
       initShopPage();
