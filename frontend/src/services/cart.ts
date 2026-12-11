@@ -12,6 +12,7 @@ export interface CartLine {
   qty: number;
   colour?: string;
   category: string;
+  imageUrl?: string;
 }
 
 const KEY = "nexusplay_cart";
@@ -57,6 +58,7 @@ export const cart = {
     const existing = lines.find((l) => l.id === product.id && l.colour === colour);
     if (existing) {
       existing.qty = Math.min(50, existing.qty + qty);
+      existing.imageUrl = product.imageUrls?.find(Boolean) || product.image || existing.imageUrl;
     } else {
       if (lines.length >= 50) return;
       lines.push({
@@ -68,6 +70,7 @@ export const cart = {
         qty,
         colour,
         category: product.category,
+        imageUrl: product.imageUrls?.find(Boolean) || product.image,
       });
     }
     write(lines);

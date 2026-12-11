@@ -3,6 +3,9 @@
 // ============================================================
 import { cart, formatBDT } from "../services/cart";
 import { escapeHtml } from "../utils/html";
+import { products } from "../data/products";
+import { api } from "../services/api";
+import type { Product } from "../types";
 
 const EMOJI: Record<string, string> = {
   controllers: "🎮",
@@ -14,6 +17,7 @@ const EMOJI: Record<string, string> = {
 export function initCartPage(): void {
   const root = document.getElementById("cart-root");
   if (!root) return;
+  const productImages = new Map(products.map((product) => [product.id, product.imageUrls?.find(Boolean) || product.image]));
 
   const render = (): void => {
     const lines = cart.all();
@@ -41,7 +45,7 @@ export function initCartPage(): void {
             .map(
               (l) => `
             <div class="cart-line" data-id="${escapeHtml(l.id)}" data-colour="${escapeHtml(l.colour ?? "")}">
-              <div class="cart-line__img">${EMOJI[l.category] ?? "🎮"}</div>
+              <div class="cart-line__img">${l.imageUrl || productImages.get(l.id) ? `<img src="${escapeHtml(l.imageUrl || productImages.get(l.id) || "")}" alt="${escapeHtml(l.name)}" loading="lazy" />` : EMOJI[l.category] ?? "🎮"}</div>
               <div class="cart-line__info">
                 <div class="cart-line__brand">${escapeHtml(l.brand)}</div>
                 <div class="cart-line__name">${escapeHtml(l.name)}</div>
@@ -105,4 +109,11 @@ export function initCartPage(): void {
 
   cart.onChange(render);
   render();
+  // Older carts did not store images; look up products absent from the seed catalog.
+  const missing = [...new Set(cart.all().filter((line) => !line.imageUrl && !productImages.get(line.id)).map((line) => line.id))];
+  void Promise.allSettled(missing.map(async (id) => {
+    const product = await api.get<Product>(`/products/${encodeURIComponent(id)}`);
+    const image = product.imageUrls?.find(Boolean) || product.image;
+    if (image) productImages.set(id, image);
+  })).then(() => { if (missing.length) render(); });
 }
