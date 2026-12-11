@@ -41,7 +41,6 @@ export function initCartPage(): void {
       <div class="cart-experience container">
         <div class="cart-hero">
           <div class="cart-hero__copy"><span class="cart-eyebrow">/// &nbsp; CART</span><h1>YOUR <span>LOADOUT</span></h1><p>Review your gear, fine-tune your loadout, and head to checkout.</p></div>
-          <div class="cart-hero__art" aria-hidden="true"><span>✚</span><i>● &nbsp; ●<br>● &nbsp; ●</i></div>
         </div>
       <div class="cart-layout">
         <div class="cart-lines">

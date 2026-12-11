@@ -50,7 +50,6 @@ function initAnimationSystems(): void {
     { selector: '.cat-tile', variant: 'card' },
     { selector: '.p-card', variant: 'card' },
     { selector: '.pd-layout', variant: 'section' },
-    { selector: '.cart-layout', variant: 'section' },
     { selector: '.checkout-layout', variant: 'section' },
     { selector: '.track-result', variant: 'section' },
     { selector: '.page-message', variant: 'section' },
