@@ -38,9 +38,14 @@ export function initCartPage(): void {
     const remaining = Math.max(0, 5000 - subtotal);
 
     root.innerHTML = `
-      <div class="container cart-layout">
+      <div class="cart-experience container">
+        <div class="cart-hero">
+          <div class="cart-hero__copy"><span class="cart-eyebrow">/// &nbsp; CART</span><h1>YOUR <span>LOADOUT</span></h1><p>Review your gear, fine-tune your loadout, and head to checkout.</p></div>
+          <div class="cart-hero__art" aria-hidden="true"><span>✚</span><i>● &nbsp; ●<br>● &nbsp; ●</i></div>
+        </div>
+      <div class="cart-layout">
         <div class="cart-lines">
-          <h1 class="page-title">Cart <span class="muted">(${cart.count()} items)</span></h1>
+          <h2 class="cart-heading">Cart <span>(${cart.count()} ${cart.count() === 1 ? "item" : "items"})</span></h2>
           ${lines
             .map(
               (l) => `
@@ -57,9 +62,9 @@ export function initCartPage(): void {
               </div>
               <div class="cart-line__controls">
                 <div class="qty-stepper">
-                  <button data-action="minus">−</button>
-                  <input type="number" value="${l.qty}" readonly />
-                  <button data-action="plus">+</button>
+                  <button type="button" data-action="minus" aria-label="Decrease quantity of ${escapeHtml(l.name)}">−</button>
+                  <input type="number" value="${l.qty}" aria-label="Quantity of ${escapeHtml(l.name)}" readonly />
+                  <button type="button" data-action="plus" aria-label="Increase quantity of ${escapeHtml(l.name)}">+</button>
                 </div>
                 <button class="cart-line__remove" data-action="remove">Remove</button>
               </div>
@@ -69,7 +74,7 @@ export function initCartPage(): void {
         </div>
 
         <aside class="cart-summary">
-          <h2>Summary</h2>
+          <h2>Order Summary <span aria-hidden="true">⌁</span></h2>
           <div class="summary-row"><span>Subtotal</span><span>${formatBDT(subtotal)}</span></div>
           <div class="summary-row">
             <span>Delivery</span>
@@ -81,9 +86,11 @@ export function initCartPage(): void {
               : `<div class="summary-note summary-note--good">✓ You've unlocked free delivery</div>`
           }
           <div class="summary-row summary-row--total"><span>Total</span><span>${formatBDT(subtotal + delivery)}</span></div>
-          <a class="btn btn--dark btn--lg btn--block" href="/checkout.html">Proceed to Checkout</a>
+          <a class="btn btn--dark btn--lg btn--block" href="/checkout.html">Proceed to Checkout &nbsp; →</a>
           <a class="btn btn--outline btn--block" href="/shop.html">Continue Shopping</a>
         </aside>
+      </div>
+      <div class="cart-benefits" aria-label="Shopping information"><div><b>↗</b><span><strong>Delivery across Bangladesh</strong><small>Free delivery on eligible orders</small></span></div><div><b>◇</b><span><strong>Shop with confidence</strong><small>Explore our gaming gear</small></span></div><div><b>◎</b><span><strong>Here to help</strong><small>Talk to the CtrlZoneBD team</small></span></div></div>
       </div>`;
   };
 
