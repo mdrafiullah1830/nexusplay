@@ -76,6 +76,7 @@ function readState(): ShopState {
 }
 
 function writeState(state: ShopState): void {
+  syncQuickNavigation(state);
   const params = new URLSearchParams();
   if (state.category) params.set("category", state.category);
   if (state.brand) params.set("brand", state.brand);
@@ -86,6 +87,14 @@ function writeState(state: ShopState): void {
   if (state.page > 1) params.set("page", String(state.page));
   const query = params.toString();
   history.replaceState(null, "", query ? `?${query}` : window.location.pathname);
+}
+
+function syncQuickNavigation(state: ShopState): void {
+  document.querySelectorAll<HTMLAnchorElement>(".shop-quick-link").forEach((link) => {
+    const category = new URL(link.href).searchParams.get("category") ?? "";
+    if (category === (state.category ?? "")) link.setAttribute("aria-current", "page");
+    else link.removeAttribute("aria-current");
+  });
 }
 
 function filterGroup(
@@ -288,6 +297,7 @@ export function initShopPage(): void {
     if ((event.target as HTMLElement).closest("[data-retry-products]")) void render();
   });
 
+  syncQuickNavigation(state);
   updateSidebar();
   if (sortSelect) sortSelect.value = state.sort;
   if (window.location.hash === "#shop-filters" && window.matchMedia("(max-width: 1023px)").matches) {

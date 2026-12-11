@@ -1,0 +1,49 @@
+// Keep the catalogue navigation accessible while browsing products.
+body[data-page="shop"] .navbar.is-hidden { transform: none; }
+
+body[data-page="shop"] .shop-quick-nav {
+  position: sticky;
+  top: 52px;
+  z-index: 90;
+  width: 100%;
+  max-width: none;
+  gap: .5rem;
+  padding: .65rem clamp(1rem, 3.3vw, 3rem);
+  background: rgba(6, 13, 25, .96);
+  border-bottom: 1px solid rgba(111, 168, 255, .22);
+  box-shadow: 0 10px 28px rgba(0, 0, 0, .15);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+}
+
+body[data-page="shop"] .shop-quick-link {
+  min-height: 42px;
+  padding: .65rem 1rem;
+  border: 1px solid transparent;
+  border-radius: 999px;
+  transition: background 180ms ease, border-color 180ms ease, color 180ms ease;
+}
+
+body[data-page="shop"] .shop-quick-link:hover,
+body[data-page="shop"] .shop-quick-link:focus-visible,
+body[data-page="shop"] .shop-quick-link[aria-current="page"] {
+  color: #fff;
+  background: rgba(44, 125, 255, .18);
+  border-color: rgba(111, 168, 255, .45);
+}
+
+@media (min-width: 1024px) {
+  body[data-page="shop"] .shop-sidebar { top: 130px; }
+}
+
+html[data-theme="light"] body[data-page="shop"] .shop-quick-nav {
+  background: rgba(247, 250, 255, .96);
+  border-bottom-color: #dbe6f5;
+}
+html[data-theme="light"] body[data-page="shop"] .shop-quick-link:hover,
+html[data-theme="light"] body[data-page="shop"] .shop-quick-link:focus-visible,
+html[data-theme="light"] body[data-page="shop"] .shop-quick-link[aria-current="page"] {
+  color: #075cc9;
+  background: #e2edff;
+  border-color: #b7d1f7;
+}
