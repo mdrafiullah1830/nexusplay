@@ -42,12 +42,14 @@ function timelineHtml(order: Order): string {
     </div>`;
   }
 
-  const currentIdx = STEPS.findIndex((s) => s.key === order.status);
-  const effectiveIdx = order.status === "awaiting-verification" ? 1 : currentIdx;
+  const steps = order.paymentMethod === "cod"
+    ? STEPS.filter(step => step.key !== "awaiting-verification")
+    : STEPS;
+  const effectiveIdx = steps.findIndex(step => step.key === order.status);
 
   return `
     <div class="timeline">
-      ${STEPS.map(
+      ${steps.map(
         (s, i) => `
         <div class="timeline__step ${i <= effectiveIdx ? "is-done" : ""}">
           <div class="timeline__dot">${i <= effectiveIdx ? "✓" : i + 1}</div>
@@ -174,6 +176,7 @@ export function initTrackPage(): void {
               await api.post(`/orders/${encodeURIComponent(orderNo)}/bkash`, { phone, transactionId });
               message.textContent = "Transaction ID submitted. Your payment is awaiting manual verification.";
               paymentForm.querySelector("input")!.disabled = true;
+              if (request === generation) timer = setTimeout(() => void refresh(false), 10000);
             } catch (error) {
               message.textContent = error instanceof ApiError ? error.message : "Unable to submit. Please retry with the same transaction ID.";
               button.disabled = false;

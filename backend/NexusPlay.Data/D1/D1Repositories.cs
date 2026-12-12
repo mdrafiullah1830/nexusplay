@@ -157,11 +157,10 @@ public sealed class D1OrderRepository(D1Client db) : IOrderRepository
     }
     public async Task<bool> UpdateAsync(Order order, CancellationToken ct = default)
     {
-        if (await GetAsync(order.Id, ct) is null) return false;
         order.UpdatedAt = DateTime.UtcNow;
-        await db.QueryAsync("UPDATE orders SET json=?,status=?,total=? WHERE id=?",
+        var rows = await db.QueryAsync("UPDATE orders SET json=?,status=?,total=? WHERE id=? RETURNING id",
             [D1Client.Encode(order), order.Status, order.Total, order.Id], ct);
-        return true;
+        return rows.Count == 1;
     }
     public async Task<long> CountAsync(CancellationToken ct = default) =>
         D1Client.Long((await db.QueryAsync("SELECT COUNT(*) AS n FROM orders", ct: ct))[0], "n");

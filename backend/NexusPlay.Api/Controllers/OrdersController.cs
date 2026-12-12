@@ -248,7 +248,7 @@ public class OrdersController : ControllerBase
             return BadRequest(new { message = "orderNo and phone are required" });
 
         Response.Headers["Cache-Control"] = "no-store";
-        var order = await _orders.FindAsync(orderNo, phone, ct);
+        var order = await _orders.FindAsync(orderNo.Trim().ToUpperInvariant(), phone.Trim(), ct);
         return order is null
             ? NotFound(new { message = "No order found for that order number and phone number" })
             : Ok(order);

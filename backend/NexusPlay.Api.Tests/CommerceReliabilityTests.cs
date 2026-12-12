@@ -119,7 +119,7 @@ public class CommerceReliabilityTests
         orders.Setup(repo => repo.FindAsync("NP260101ABCD", "01712345678", It.IsAny<CancellationToken>()))
             .ReturnsAsync((Order?)null);
 
-        var result = await controller.Track("NP260101ABCD", "01712345678", CancellationToken.None);
+        var result = await controller.Track(" np260101abcd ", " 01712345678 ", CancellationToken.None);
 
         Assert.IsType<NotFoundObjectResult>(result.Result);
         orders.Verify(repo => repo.FindAsync(
@@ -213,6 +213,40 @@ public class CommerceReliabilityTests
         Assert.Equal("paid", order.PaymentStatus);
         Assert.Equal("confirmed", order.Status);
         orders.Verify(repo => repo.UpdateAsync(order, It.IsAny<CancellationToken>()), Times.Once);
+    }
+
+    [Theory]
+    [InlineData("cod", "pending")]
+    [InlineData("bkash", "awaiting-verification")]
+    public async Task AdminFulfilmentIsVisibleThroughCustomerTracking(string method, string initialStatus)
+    {
+        var (checkout, orders, _) = CreateController();
+        var created = await checkout.Place(CreateRequest() with { PaymentMethod = method }, CancellationToken.None);
+        var order = Assert.IsType<Order>(Assert.IsType<CreatedAtActionResult>(created.Result).Value);
+        Assert.Equal(initialStatus, order.Status);
+        orders.Setup(r => r.GetAsync(order.Id, It.IsAny<CancellationToken>())).ReturnsAsync(order);
+        orders.Setup(r => r.FindAsync(order.OrderNo, order.Customer.Phone, It.IsAny<CancellationToken>())).ReturnsAsync(order);
+        orders.Setup(r => r.UpdateAsync(order, It.IsAny<CancellationToken>())).ReturnsAsync(true);
+        var admin = new AdminController(Mock.Of<IProductRepository>(), orders.Object, Mock.Of<IWebHostEnvironment>(),
+            new OrderEventService(), new ConfigurationBuilder().Build(), Mock.Of<IHttpClientFactory>());
+        if (method == "bkash")
+        {
+            var early = await admin.UpdateStatus(order.Id, new("confirmed", null), CancellationToken.None);
+            Assert.IsType<ConflictObjectResult>(early.Result);
+            orders.Setup(r => r.SubmitBkashAsync(order.OrderNo, order.Customer.Phone, "TEST123", It.IsAny<CancellationToken>()))
+                .ReturnsAsync(() => { order.BkashTrxId = "TEST123"; return true; });
+            Assert.IsType<NoContentResult>(await checkout.SubmitBkash(order.OrderNo,
+                new(order.Customer.Phone, "TEST123"), CancellationToken.None));
+        }
+
+        foreach (var status in new[] { "confirmed", "shipped", "delivered" })
+        {
+            var update = await admin.UpdateStatus(order.Id, new(status, null), CancellationToken.None);
+            Assert.IsType<OkObjectResult>(update.Result);
+            var tracked = await checkout.Track(order.OrderNo, order.Customer.Phone, CancellationToken.None);
+            var latest = Assert.IsType<Order>(Assert.IsType<OkObjectResult>(tracked.Result).Value);
+            Assert.Equal(status, latest.Tracking.Last().Status);
+        }
     }
 
     private static (OrdersController Controller, Mock<IOrderRepository> Orders, Mock<ISmsService> Sms)

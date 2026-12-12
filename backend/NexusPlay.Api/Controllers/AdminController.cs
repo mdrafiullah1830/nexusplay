@@ -198,7 +198,8 @@ public class AdminController : ControllerBase
             At = DateTime.UtcNow,
         });
 
-        await _orders.UpdateAsync(order, ct);
+        if (!await _orders.UpdateAsync(order, ct))
+            return Conflict(new { message = "Order update was not saved. Refresh and try again." });
 
         // Publish real-time SSE event to order tracking subscribers
         _events.Publish(order.OrderNo, req.Status, req.Note);
