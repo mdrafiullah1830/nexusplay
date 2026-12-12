@@ -2,6 +2,7 @@ name: Commerce build checks
 on:
   push:
     branches:
+      - main
       - 'fix/phase-0b-commerce'
       - 'feature/**'
   pull_request:
@@ -32,6 +33,6 @@ jobs:
       - uses: actions/setup-dotnet@v4
         with:
           dotnet-version: '8.0.x'
-      - run: dotnet restore backend/NexusPlay.slnx
-      - run: dotnet build backend/NexusPlay.slnx --configuration Release --no-restore
-      - run: dotnet test backend/NexusPlay.slnx --configuration Release --no-build
+      - run: dotnet restore backend/NexusPlay.Api.Tests/NexusPlay.Api.Tests.csproj
+      - run: dotnet build backend/NexusPlay.Api.Tests/NexusPlay.Api.Tests.csproj --configuration Release --no-restore
+      - run: dotnet test backend/NexusPlay.Api.Tests/NexusPlay.Api.Tests.csproj --configuration Release --no-build

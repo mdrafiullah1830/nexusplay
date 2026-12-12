@@ -4,6 +4,8 @@
 // their existing visual system.
 // ============================================================
 
+html:has(> body[data-page="home"]) { overflow-x: clip; }
+
 body[data-page="home"] {
   --signal-ink: #05070b;
   --signal-ink-soft: #111a2a;

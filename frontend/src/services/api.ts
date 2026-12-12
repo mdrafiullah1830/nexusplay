@@ -30,16 +30,26 @@ async function request<T>(path: string, options: RequestOptions = {}): Promise<T
 
   const isFormData = options.body instanceof FormData;
 
+  if (!isFormData && options.body !== undefined) headers["Content-Type"] = "application/json";
+
   const res = await fetch(`${BASE}${path}`, {
     method: options.method ?? "GET",
-    headers: isFormData ? headers : { ...headers, "Content-Type": "application/json" },
+    headers,
     body: isFormData ? (options.body as FormData) : (options.body !== undefined ? JSON.stringify(options.body) : undefined),
     credentials: "include",
   });
 
   if (res.status === 204) return undefined as T;
 
-  const data = await res.json().catch(() => null);
+  const raw = await res.text();
+  let data: unknown;
+  if (raw.trim()) {
+    try {
+      data = JSON.parse(raw);
+    } catch {
+      if (res.ok) throw new ApiError(res.status, "Unexpected response from the server.");
+    }
+  }
 
   if (!res.ok) {
     const message =
