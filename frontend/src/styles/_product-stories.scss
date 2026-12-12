@@ -138,17 +138,28 @@ body[data-page="home"] .product-stories { background: #090b0e; }
 // The illustration is reserved for static mode and renderer failure.
 .product-story--mouse[data-scene-status="pending"] .product-story__device { visibility: hidden; }
 .product-story--mouse .product-story__canvas { transition: none; }
+.product-story__callout::before,
 .product-story__callout::after {
   content: "";
   position: absolute;
   left: var(--start);
   top: 50%;
-  height: 5px;
+  pointer-events: none;
+}
+.product-story__callout::before {
   width: var(--length);
+  height: 1px;
   transform-origin: 0 50%;
   transform: translateY(-50%) rotate(var(--angle));
-  background: radial-gradient(circle at right 3px center, rgb(var(--accent)) 2px, transparent 2.5px),
-    linear-gradient(90deg, rgba(var(--accent), .3), rgb(var(--accent))) center / 100% 1px no-repeat;
+  background-color: rgba(var(--accent), .65);
+}
+.product-story__callout::after {
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background-color: rgb(var(--accent));
+  box-shadow: 0 0 6px rgba(var(--accent), .7);
+  transform: translate(-50%, -50%) rotate(var(--angle)) translateX(var(--length));
 }
 .product-story:not(.is-inside) .product-story__callout[data-group="inside"],
 .product-story.is-inside .product-story__callout[data-group="controls"] { display: none; }

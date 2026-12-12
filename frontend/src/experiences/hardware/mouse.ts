@@ -259,11 +259,11 @@ export class MouseModel implements HardwareModel {
     shellLayer.add(palm);
     this.anchors.push(buttonAnchor, palm, wheelAnchor, sensorAnchor, battery, base);
 
-    this.rig.add(pcbLayer, [0, 0.85, 0]);
+    this.rig.add(pcbLayer, [-0.48, 0.86, 0.26]);
     this.rig.add(battery, [.55, .38, .38], { delay: .35 });
     this.rig.add(wheelLayer, [0, 1.48, -.45], { delay: 0.1 });
-    this.rig.add(shellLayer, [0, 2.1, 1.05], { delay: 0.15 });
-    this.rig.add(buttonLayer, [0, 2.95, -.25], { delay: 0.25, rotate: [-0.08, 0, 0] });
+    this.rig.add(shellLayer, [0.48, 2.42, 0.36], { delay: 0.15, rotate: [-0.32, 0, 0] });
+    this.rig.add(buttonLayer, [-.28, 2.95, -.4], { delay: 0.25, rotate: [-0.08, 0, 0] });
     this.setExplode(0);
   }
 }

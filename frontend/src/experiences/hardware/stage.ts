@@ -248,7 +248,8 @@ export class HardwareStage {
       this.projected.project(this.camera as THREE.PerspectiveCamera);
       const x = (this.projected.x * 0.5 + 0.5) * this.width;
       const y = (-this.projected.y * 0.5 + 0.5) * this.height;
-      const right = x >= this.width / 2;
+      // A fixed side prevents labels jumping across the model as the camera orbits.
+      const right = (this.kind === "keyboard" ? [1, 3, 5] : [1, 2, 4]).includes(i);
       const edge = right ? this.width - inset - labelWidth : inset + labelWidth;
       const row = this.height * [.12, .48, .86][i - first];
       const dx = x - edge;
