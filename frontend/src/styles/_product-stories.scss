@@ -5,14 +5,14 @@ body[data-page="home"] .product-stories { background: #090b0e; }
   --accent: 170, 192, 225;
   --device-scale: 1;
   position: relative;
-  height: 190svh;
+  height: 275svh;
   color: #f1f2f4;
   background: #090b0e;
   isolation: isolate;
   scroll-margin-top: 76px;
 }
 .product-story--keyboard { --accent: 174, 203, 198; background: #0d1113; }
-.product-story--mouse { --accent: 164, 183, 224; background: #0b0d13; }
+.product-story--mouse { --accent: 86, 234, 215; background: #0b0d13; }
 .product-story__sticky {
   position: sticky;
   top: 0;
@@ -56,7 +56,7 @@ body[data-page="home"] .product-stories { background: #090b0e; }
   position: absolute;
   z-index: 3;
   left: clamp(24px, 5vw, 88px);
-  top: 31%;
+  top: 28%;
   width: 39%;
   max-width: 560px;
 }
@@ -83,9 +83,9 @@ body[data-page="home"] .product-stories { background: #090b0e; }
 .product-story a:focus-visible { outline: 2px solid #d6e5ff; outline-offset: 6px; }
 .product-story__stage {
   position: absolute;
-  left: 40%;
+  left: 44%;
   top: 20%;
-  width: 60%;
+  width: 56%;
   height: 70%;
 }
 .product-story__wordmark {
@@ -117,60 +117,97 @@ body[data-page="home"] .product-stories { background: #090b0e; }
   .product-story__device { visibility: hidden; }
   .product-story__callout {
     position: absolute;
-    left: clamp(12px, var(--pin-x, 50%), calc(100% - 170px));
-    top: clamp(12px, var(--pin-y, 50%), calc(100% - 44px));
+    height: 30px;
     z-index: 4;
     display: flex;
     align-items: center;
-    gap: 8px;
-    padding: 8px 10px;
+    gap: 5px;
+    justify-content: center;
     border: 1px solid #ffffff20;
     border-radius: 3px;
     background: #0b0e14e6;
     color: #e3e7ef;
     font: 500 11px/1.4 var(--font-body);
-    opacity: calc(var(--callout-opacity, 0) * var(--pin-ok, 1));
-    transform: translateY(var(--callout-y, 12px));
+    opacity: var(--callout-opacity, 0);
+    transform: translateY(-50%);
     pointer-events: none;
     white-space: nowrap;
   }
   .product-story__callout span { color: #8f9db1; font-size: 10px; }
 }
-// The mouse opens on product imagery, then dissolves into the technical study.
-.product-story--mouse.product-story--3d {
-  .product-story__canvas { opacity: var(--detail-opacity, 0); }
-  .product-story__device { visibility: visible; opacity: calc(1 - var(--detail-opacity, 0)); }
+// The illustration is reserved for static mode and renderer failure.
+.product-story--mouse[data-scene-status="pending"] .product-story__device { visibility: hidden; }
+.product-story--mouse .product-story__canvas { transition: none; }
+.product-story__callout::after {
+  content: "";
+  position: absolute;
+  left: var(--start);
+  top: 50%;
+  height: 5px;
+  width: var(--length);
+  transform-origin: 0 50%;
+  transform: translateY(-50%) rotate(var(--angle));
+  background: radial-gradient(circle at right 3px center, rgb(var(--accent)) 2px, transparent 2.5px),
+    linear-gradient(90deg, rgba(var(--accent), .3), rgb(var(--accent))) center / 100% 1px no-repeat;
+}
+.product-story:not(.is-inside) .product-story__callout[data-group="inside"],
+.product-story.is-inside .product-story__callout[data-group="controls"] { display: none; }
+.product-story__legend { display: none; }
+:is(.is-static .product-story, .product-story[data-scene-status="failed"]) {
+  height: auto;
+  .product-story__sticky { position: relative; }
+  .product-story__progress { display: none; }
+  .product-story__device { bottom: 26%; transform: none; }
+  .product-story__legend {
+    position: absolute;
+    inset: auto 5% 4%;
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 6px;
+    font: 500 11px/1.3 var(--font-body);
+    color: rgb(var(--accent));
+    text-align: center;
+  }
 }
 .product-story__progress { position: absolute; inset: auto 0 0; height: 2px; background: #ffffff0d; }
 .product-story__progress span { display: block; height: 100%; width: var(--progress-width, 0%); background: rgb(var(--accent)); }
 
 @media (max-width: 900px) {
-  .product-story { height: 170svh; }
-  .product-story__copy { top: 23%; width: 47%; }
-  .product-story__copy h2 { font-size: clamp(38px, 5.5vw, 55px); }
-  .product-story__stage { left: 40%; width: 65%; top: 26%; height: 58%; }
+  .product-story { height: 265svh; }
+  .product-story__copy { top: 25%; width: 41%; }
+  .product-story__copy h2 { font-size: clamp(32px, 5vw, 46px); }
+  .product-story__stage { left: 48%; width: 51%; top: 25%; height: 60%; }
   .product-story__note { display: none; }
 }
-@media (max-width: 600px) {
-  .product-story { height: 160svh; }
-  .product-story__sticky { min-height: 700px; }
+@media (max-width: 700px) {
+  .product-story { height: 260svh; }
+  .product-story__sticky { min-height: 600px; }
   .product-story__topline { top: 82px; font-size: 10px; letter-spacing: .07em; }
-  .product-story__copy { top: 140px; width: calc(100% - 48px); }
-  .product-story__copy h2 { margin: 12px 0; font-size: clamp(36px, 10vw, 48px); }
-  .product-story__copy > p:not(.product-story__eyebrow) { font-size: 14px; max-width: 310px; }
+  .product-story__copy { top: 120px; width: calc(100% - 48px); }
+  .product-story__copy h2 { margin: 8px 0; font-size: clamp(30px, 8.5vw, 40px); }
+  .product-story__copy > p:not(.product-story__eyebrow) { font-size: 13px; line-height: 1.4; max-width: 360px; }
   .product-story__copy a { margin-top: 8px; padding: 10px 0; }
-  .product-story__stage { left: 0; top: 365px; width: 100%; height: calc(100% - 425px); min-height: 230px; }
+  .product-story__stage { left: 0; top: 320px; width: 100%; height: calc(100% - 393px); }
   .product-story__wordmark { font-size: 18vw; }
   .product-story__bottomline { bottom: 16px; font-size: 10px; }
   .product-story__phase { min-width: 0; }
-  .product-story--3d .product-story__callout { padding: 5px 7px; font-size: 10px; }
+  .product-story--3d .product-story__callout { font-size: 10px; }
 }
 // A short viewport must scroll normally instead of trapping clipped content.
-@media (max-height: 700px), (prefers-reduced-motion: reduce) {
+@media (max-height: 599px), (prefers-reduced-motion: reduce) {
   .product-story { height: auto; }
   .product-story__sticky { position: relative; }
 }
 @media (prefers-reduced-motion: reduce) {
   .product-story__device { transform: none; }
   .product-story__progress { display: none; }
+}
+
+@media (min-width: 701px) and (max-height: 760px) {
+  .product-story__copy h2 { font-size: min(5vw, 8svh); margin: 14px 0; }
+  .product-story__copy a { margin-top: 12px; }
+}
+@media (max-width: 360px) {
+  .product-story__topline, .product-story__bottomline { font-size: 9px; gap: 6px; letter-spacing: .04em; }
+  .product-story__bottomline a span { margin-left: 3px; }
 }

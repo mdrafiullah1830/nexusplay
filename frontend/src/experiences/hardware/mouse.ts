@@ -18,7 +18,7 @@ import {
 } from "./core";
 import { mouseButtonPoint, mouseOutline, mouseSurface } from "./shapes";
 
-const BLUE = 0x3b82ff;
+const BLUE = 0x47e8d7;
 const SENSOR_RED = 0xff3355;
 const SCALE = 2.0;
 
@@ -70,14 +70,14 @@ export class MouseModel implements HardwareModel {
   private readonly body = new THREE.Group();
   private readonly circuit = new THREE.Group();
   private readonly wheelSpin = new THREE.Group();
-  private readonly shellMaterial = plasticMaterial(0x10141d, {
+  private readonly shellMaterial = plasticMaterial(0x172836, {
     metalness: 0.18,
     roughness: 0.72,
     clearcoat: 0.08,
     clearcoatRoughness: 0.12,
     side: THREE.DoubleSide,
   });
-  private readonly buttonMaterial = plasticMaterial(0x1a2030, {
+  private readonly buttonMaterial = plasticMaterial(0x2c4256, {
     metalness: 0.18,
     roughness: 0.65,
     clearcoat: 0.08,
@@ -96,18 +96,18 @@ export class MouseModel implements HardwareModel {
   setExplode(amount: number): void {
     this.rig.apply(amount);
     this.circuit.visible = amount > 0.12;
-    this.root.position.y = -amount * 1.6;
+    this.root.position.y = -amount * 2.7;
   }
 
   update(_time: number, _delta: number, explode: number): void {
-    this.body.rotation.y = Math.PI / 3;
+    this.body.rotation.y = 0.62;
     this.wheelSpin.rotation.x = explode * 1.4;
 
   }
 
   private build(): void {
     this.body.scale.setScalar(SCALE);
-    this.body.rotation.y = Math.PI / 3;
+    this.body.rotation.y = 0.62;
     this.root.add(this.body);
 
     const layer = (): THREE.Group => {
@@ -242,12 +242,28 @@ export class MouseModel implements HardwareModel {
     buttonAnchor.position.set(...mouseButtonPoint(-0.55, -0.55));
     buttonLayer.add(buttonAnchor);
 
-    this.anchors.push(buttonAnchor, wheelAnchor, sensorAnchor);
+    // Two curved inlays follow the palm profile on the same shell throughout.
+    const ice = glowMaterial(BLUE);
+    for (const sign of [-1, 1]) {
+      const rail = [0, .13, .29, .45, .62, .75].map((v, i) =>
+        new THREE.Vector3(...mouseButtonPoint(sign * (.88 - i * .11), v, 1.015)));
+      shellLayer.add(new THREE.Mesh(new THREE.TubeGeometry(
+        new THREE.CatmullRomCurve3(rail), 32, .014, 6, false), ice));
+      const ring = new THREE.Mesh(new THREE.TorusGeometry(.19, .014, 6, 32), ice);
+      ring.rotation.y = Math.PI / 2;
+      ring.position.x = sign * .102;
+      this.wheelSpin.add(ring);
+    }
+    const palm = new THREE.Object3D();
+    palm.position.set(...mouseButtonPoint(.56, .38));
+    shellLayer.add(palm);
+    this.anchors.push(buttonAnchor, palm, wheelAnchor, sensorAnchor, battery, base);
 
-    this.rig.add(pcbLayer, [0, 0.8, 0]);
-    this.rig.add(wheelLayer, [0, 1.5, 0], { delay: 0.1 });
-    this.rig.add(shellLayer, [0, 2.4, 1.2], { delay: 0.15 });
-    this.rig.add(buttonLayer, [0, 3.4, 0], { delay: 0.25, rotate: [-0.08, 0, 0] });
+    this.rig.add(pcbLayer, [0, 0.85, 0]);
+    this.rig.add(battery, [.55, .38, .38], { delay: .35 });
+    this.rig.add(wheelLayer, [0, 1.48, -.45], { delay: 0.1 });
+    this.rig.add(shellLayer, [0, 2.1, 1.05], { delay: 0.15 });
+    this.rig.add(buttonLayer, [0, 2.95, -.25], { delay: 0.25, rotate: [-0.08, 0, 0] });
     this.setExplode(0);
   }
 }

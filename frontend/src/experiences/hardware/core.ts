@@ -18,7 +18,7 @@ export interface HardwareModel {
   readonly root: THREE.Group;
   /** Scene-level extras (floor trails, orbiting glyphs…). Not exploded, not yawed. */
   readonly environment: THREE.Group;
-  /** Three objects the HTML call-outs are pinned to. */
+  /** Ordered targets for the controls and internals callouts. */
   readonly anchors: readonly THREE.Object3D[];
   readonly camera: CameraSpec;
   /** World-space height of the floor the product stands on. */

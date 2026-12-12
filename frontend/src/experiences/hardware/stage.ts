@@ -13,7 +13,7 @@ export type HardwareKind = "controller" | "keyboard" | "mouse";
 const ACCENT: Record<HardwareKind, number> = {
   controller: 0xff4a56,
   keyboard: 0x22d3ee,
-  mouse: 0x3b82ff,
+  mouse: 0x47e8d7,
 };
 
 export function webglAvailable(): boolean {
@@ -72,6 +72,7 @@ export class HardwareStage {
 
   start(): void {
     if (!this.host) return;
+    this.section.dataset.sceneStatus = "pending";
     this.observer = new IntersectionObserver(
       (entries) => {
         this.visible = entries[0]?.isIntersecting ?? false;
@@ -82,10 +83,10 @@ export class HardwareStage {
           cancelAnimationFrame(this.frame);
           this.frame = 0;
           // Give the GPU memory back once the section is well out of sight.
-          if (this.renderer) this.release();
+          if (this.renderer) { this.release(); this.section.dataset.sceneStatus = "pending"; }
         }
       },
-      { rootMargin: "60% 0px" },
+      { rootMargin: "25% 0px" },
     );
     this.observer.observe(this.section);
     window.addEventListener("pointermove", this.onPointer, { passive: true });
@@ -150,6 +151,7 @@ export class HardwareStage {
 
       scene.add(poolPlane, model.environment, model.root);
 
+      this.smoothExplode = this.explode;
       this.renderer = renderer;
       this.scene = scene;
       this.camera = new THREE.PerspectiveCamera(model.camera.fov, 1, 0.1, 120);
@@ -217,8 +219,8 @@ export class HardwareStage {
     const fit = Math.max(1, 1.1 / Math.max(0.45, aspect));
     const open = this.smoothExplode;
     const yaw = this.smoothX * 0.055 - open * 0.22 + (this.progress - 0.5) * 0.65;
-    const elevation = spec.elevation + open * 0.2 - this.smoothY * 0.035;
-    const distance = spec.distance * fit * lerp(1, 1.12, open);
+    const elevation = spec.elevation - open * 0.26 - this.smoothY * 0.035;
+    const distance = spec.distance * fit * lerp(1, this.kind === "keyboard" ? 1.12 : 1.22, open);
     this.camera.position.set(
       Math.sin(yaw) * Math.cos(elevation) * distance,
       spec.targetY + Math.sin(elevation) * distance,
@@ -231,19 +233,27 @@ export class HardwareStage {
     this.requestFrame();
   };
 
-  /** Pins the HTML call-outs to three real points on the model. */
+  /** Keep label slots separate even when two projected parts overlap. */
   private placeCallouts(): void {
     if (!this.model || !this.camera) return;
+    if (this.explode < .2) return;
+    const first = this.progress >= .49 ? 3 : 0;
+    const inset = Math.min(12, this.width * .03);
+    const labelWidth = Math.min(124, this.width * .37);
     this.callouts.forEach((callout, i) => {
+      if (i < first || i >= first + 3) return;
       const anchor = this.model?.anchors[i];
       if (!anchor) return;
       anchor.getWorldPosition(this.projected);
       this.projected.project(this.camera as THREE.PerspectiveCamera);
       const x = (this.projected.x * 0.5 + 0.5) * this.width;
       const y = (-this.projected.y * 0.5 + 0.5) * this.height;
-      callout.style.setProperty("--pin-x", `${x.toFixed(1)}px`);
-      callout.style.setProperty("--pin-y", `${y.toFixed(1)}px`);
-      callout.style.setProperty("--pin-ok", this.projected.z < 1 ? "1" : "0");
+      const right = x >= this.width / 2;
+      const edge = right ? this.width - inset - labelWidth : inset + labelWidth;
+      const row = this.height * [.12, .48, .86][i - first];
+      const dx = x - edge;
+      const dy = y - row;
+      callout.style.cssText = `left:${right ? edge : inset}px;top:${row}px;width:${labelWidth}px;--start:${right ? 0 : 100}%;--length:${Math.hypot(dx, dy).toFixed(1)}px;--angle:${Math.atan2(dy, dx).toFixed(3)}rad`;
     });
   }
 

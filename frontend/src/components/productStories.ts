@@ -8,7 +8,7 @@ type Story = {
   image: string;
   alt: string;
   link: string;
-  labels: [string, string, string];
+  labels: [string, string, string, string, string, string];
 };
 
 const stories: Story[] = [
@@ -16,19 +16,19 @@ const stories: Story[] = [
     kind: "controller", index: "01", title: "Every move.\nUnder control.",
     subtitle: "Get closer to the hardware behind your next move.", image: "/showcase/controller.webp?v=showcase-1",
     alt: "GameSir G7 Pro Phantom Blade Zero controller", link: "/shop.html?category=controllers",
-    labels: ["Precision sticks", "Control board", "Trigger system"],
+    labels: ["Analog sticks", "Triggers", "Face buttons", "Control board", "Haptic motor", "Battery"],
   },
   {
     kind: "keyboard", index: "02", title: "A different\nkind of touch.",
     subtitle: "From the first keystroke to the final command.", image: "/showcase/keyboard.png?v=showcase-1",
     alt: "Concept illustration of a black mechanical gaming keyboard", link: "/shop.html?category=keyboards",
-    labels: ["Keycaps", "Switch array", "Circuit layer"],
+    labels: ["Keycaps", "Switch stems", "Housings", "Mounting plate", "Circuit board", "Lower case"],
   },
   {
-    kind: "mouse", index: "03", title: "Make your\nnext move.",
-    subtitle: "Explore the shape, the feel, and the details in between.", image: "/showcase/mouse.png?v=showcase-1",
+    kind: "mouse", index: "03", title: "Trace every\nmovement.",
+    subtitle: "Follow each click from the split shell to the sensor beneath.", image: "/showcase/mouse.png?v=showcase-1",
     alt: "Concept illustration of a black gaming mouse", link: "/shop.html?category=mice",
-    labels: ["Click shell", "Scroll wheel", "Optical sensor"],
+    labels: ["Click panels", "Palm shell", "Scroll wheel", "Optical sensor", "Battery", "Base plate"],
   },
 ];
 
@@ -44,15 +44,14 @@ function storyMarkup(story: Story): string {
         <p>${story.subtitle}</p>
         <a href="${story.link}">Explore ${story.kind === "mouse" ? "mice" : `${story.kind}s`} <span aria-hidden="true">↗</span></a>
       </div>
-      <div class="product-story__stage" role="img" aria-label="${story.alt}; stylized scroll animation showing illustrative internal layers">
+      <div class="product-story__stage" role="img" aria-label="${story.alt}; illustrative layers: ${story.labels.join(", ")}">
         <div class="product-story__canvas" data-hardware-canvas></div>
         <div class="product-story__wordmark" aria-hidden="true">${story.kind === "mouse" ? "MOUSE" : story.kind.toUpperCase()}</div>
         <div class="product-story__device">
           <img src="${story.image}" alt="" loading="lazy" decoding="async" />
         </div>
-        <div class="product-story__callout product-story__callout--one"><span>01</span>${story.labels[0]}</div>
-        <div class="product-story__callout product-story__callout--two"><span>02</span>${story.labels[1]}</div>
-        <div class="product-story__callout product-story__callout--three"><span>03</span>${story.labels[2]}</div>
+        ${story.labels.map((label, i) => `<div class="product-story__callout" data-group="${i < 3 ? "controls" : "inside"}"><span>0${i + 1}</span>${label}</div>`).join("")}
+        <div class="product-story__legend">${story.labels.map(label => `<span>${label}</span>`).join("")}</div>
       </div>
       <div class="product-story__bottomline"><span class="product-story__phase">01 / THE FORM</span><span class="product-story__note">CONCEPT HARDWARE / ILLUSTRATIVE DETAILS</span><a href="#${story.kind === "controller" ? "story-keyboard" : story.kind === "keyboard" ? "story-mouse" : "shop-now"}">NEXT CHAPTER <span aria-hidden="true">↓</span></a></div>
       <div class="product-story__progress" aria-hidden="true"><span></span></div>
@@ -79,18 +78,19 @@ export function initProductStories(): void {
   root.innerHTML = stories.map(storyMarkup).join("");
 
   const sections = [...root.querySelectorAll<HTMLElement>(".product-story")];
-  const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
+  const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce), (max-height: 599px)");
   // Keep the intact product photograph when motion or WebGL is unavailable.
   const stages = new Map<HTMLElement, HardwareStage>();
   let supportsWebGL: boolean | undefined;
   const syncStages = () => {
-    if (reducedMotion.matches) {
+    const still = reducedMotion.matches || !(supportsWebGL ??= webglAvailable());
+    root.classList.toggle("is-static", still);
+    if (still) {
       stages.forEach(stage => stage.destroy());
       stages.clear();
       return;
     }
-    supportsWebGL ??= webglAvailable();
-    if (!supportsWebGL || stages.size) return;
+    if (stages.size) return;
     for (const [index, section] of sections.entries()) {
       const stage = new HardwareStage(section, stories[index].kind);
       stage.start();
@@ -106,21 +106,22 @@ export function initProductStories(): void {
     for (const section of sections) {
       const rect = section.getBoundingClientRect();
       if (rect.bottom < -viewport || rect.top > viewport * 2) continue;
-      const travel = Math.max(1, rect.height - viewport);
+      const travel = Math.max(1, rect.height - (section.firstElementChild?.clientHeight || viewport));
       const progress = clamp(-rect.top / travel);
       const amount = reducedMotion.matches ? 0 : explodeAt(progress);
       section.style.setProperty("--explode", amount.toFixed(4));
-      section.style.setProperty("--detail-opacity", clamp(amount * 4).toFixed(4));
+      const inside = progress >= 0.49;
+      section.classList.toggle("is-inside", inside);
       section.style.setProperty("--progress-width", `${(progress * 100).toFixed(2)}%`);
       section.style.setProperty("--glow-scale", (0.8 + amount * 0.3).toFixed(4));
       section.style.setProperty("--device-rotate", `${reducedMotion.matches ? 0 : (progress - 0.5) * -8}deg`);
       section.style.setProperty("--device-scale", `${reducedMotion.matches ? 1 : 1 + Math.sin(progress * Math.PI) * 0.08}`);
-      section.style.setProperty("--callout-opacity", clamp((amount - 0.35) * 2.3).toFixed(4));
-      section.style.setProperty("--callout-y", `${((1 - amount) * 12).toFixed(2)}px`);
+      section.style.setProperty("--callout-opacity", Math.min(clamp((amount - 0.2) * 3), clamp(Math.abs(progress - 0.49) * 34)).toFixed(4));
       stages.get(section)?.setProgress(amount, progress);
       section.classList.toggle("product-story--active", rect.top < viewport * 0.65 && rect.bottom > viewport * 0.35);
       const phase = section.querySelector<HTMLElement>(".product-story__phase");
-      if (phase) phase.textContent = stages.has(section) && section.dataset.sceneStatus === "ready" ? (amount > 0.92 ? "02 / THE DETAILS" : amount > 0.04 ? "02 / A CLOSER LOOK" : "01 / THE FORM") : "01 / THE FORM";
+      const caption = !stages.has(section) || amount < 0.2 ? "01 / THE FORM" : inside ? "03 / INTERNALS" : "02 / CONTROLS";
+      if (phase && phase.textContent !== caption) phase.textContent = caption;
     }
   };
   const requestUpdate = () => {

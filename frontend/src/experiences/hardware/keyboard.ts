@@ -272,10 +272,13 @@ export class KeyboardModel implements HardwareModel {
     const stemAnchor = new THREE.Object3D();
     stemAnchor.position.set(3.5, STEM_Y, 0.5);
     stemLayer.add(stemAnchor);
-    this.anchors.push(capAnchor, stemAnchor, pcbAnchor);
+    const housing = new THREE.Object3D();
+    housing.position.set(-3.5, HOUSING_Y, 1.5);
+    housingLayer.add(housing);
+    this.anchors.push(capAnchor, stemAnchor, housing, plate, pcbAnchor, caseMesh);
 
-    this.rig.add(pcbLayer, [0, 1.0, 0]);
-    this.rig.add(plateLayer, [0, 2.3, 0], { delay: 0.08 });
+    this.rig.add(pcbLayer, [-0.65, 1.15, 0.85]);
+    this.rig.add(plateLayer, [0.6, 2.4, 0.35], { delay: 0.08 });
     this.rig.add(housingLayer, [0, 3.7, 0], { delay: 0.16 });
     this.rig.add(stemLayer, [0, 5.0, 0], { delay: 0.24 });
     this.rig.add(capLayer, [0, 6.4, 0], { delay: 0.32 });

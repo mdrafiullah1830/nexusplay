@@ -286,34 +286,46 @@ export class ControllerModel implements HardwareModel {
       this.internals.add(chip);
     }
 
+    const motors: THREE.Mesh[] = [];
     const battery = new THREE.Mesh(new RoundedBoxGeometry(1.9, 1.0, 0.3, 3, 0.08), plasticMaterial(0x1a2330, { metalness: 0.3 }));
     battery.position.set(0, -0.3, -0.22);
-    this.internals.add(battery);
+
     const batteryStripe = new THREE.Mesh(new THREE.BoxGeometry(1.3, 0.05, 0.02), this.led());
     batteryStripe.position.set(0, -0.3, -0.06);
-    this.internals.add(batteryStripe);
+
 
     for (const side of [-1, 1]) {
       const motor = cylinderZ(0.3, 0.3, 0.5, steel, 28);
       motor.position.set(side * 2.4, -1.35, -0.12);
-      this.internals.add(motor);
+      motors.push(motor);
       const spin = new THREE.Group();
       spin.position.set(side * 2.4, -1.35, 0.17);
       const weight = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.14, 0.16), this.led());
       weight.position.x = 0.14;
       spin.add(weight);
-      this.internals.add(spin);
+
       this.spinners.push(spin);
     }
 
     const pcbAnchor = new THREE.Object3D();
     pcbAnchor.position.set(-1.2, 0.3, 0.1);
     this.internals.add(pcbAnchor);
-    this.anchors.push(pcbAnchor);
+    // Separate the pack and the grip motors from the board at full travel.
+    const pack = new THREE.Group();
+    pack.add(battery, batteryStripe);
+    this.internals.add(pack);
+    this.rig.add(pack, [0, -1.85, -0.32], { delay: 0.32 });
+    this.spinners.forEach((spin, i) => {
+      const motor = motors[i];
+      const mount = new THREE.Group();
+      mount.add(motor, spin);
+      this.internals.add(mount);
+      this.rig.add(mount, [i ? 0.92 : -0.92, -0.45, 0.12], { delay: 0.2 });
+    });
     this.plane.add(this.internals);
     this.rig.add(this.internals, [0, 0, 1.4]);
 
-    this.anchors.push(this.triggerAnchor);
+    this.anchors.push(this.triggerAnchor, cluster, pcbAnchor, motors[1], battery);
     this.buildOrbit();
     this.rig.apply(0);
   }
