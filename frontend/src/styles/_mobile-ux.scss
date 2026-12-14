@@ -1,0 +1,49 @@
+// Mobile shopping: readable controls and stable transactional layouts.
+@media (max-width: 680px) {
+  .has-anim body:is([data-page="cart"], [data-page="checkout"]) :is(.cart-layout, .checkout-layout) {
+    opacity: 1 !important;
+    transform: none !important;
+    transition: none !important;
+  }
+
+  body[data-page="shop"] .shop-quick-nav {
+    position: relative;
+    top: auto;
+    box-shadow: none;
+  }
+  body[data-page="shop"] .shop-toolbar {
+    flex-direction: row;
+    align-items: end;
+    gap: .75rem;
+  }
+  body[data-page="shop"] .shop-toolbar__summary { min-width: 0; }
+  body[data-page="shop"] .shop-sort-control {
+    width: auto;
+    flex: 0 1 48%;
+    align-items: stretch;
+    gap: .3rem;
+  }
+  body[data-page="shop"] .filter-select { width: 100%; min-height: 44px; }
+  body[data-page="shop"] .filters-toggle,
+  body[data-page="shop"] .shop-product-grid .p-card__btn { min-height: 44px; }
+  body[data-page="shop"] .shop-product-grid .p-card__name { -webkit-line-clamp: 3; }
+
+  body[data-page="checkout"] .checkout-layout { gap: 1rem; }
+  body[data-page="checkout"] .checkout-summary { position: static; order: -1; }
+  body[data-page="checkout"] .checkout-form { min-width: 0; }
+  body[data-page="checkout"] .checkout-card { padding: 1rem; }
+  body[data-page="checkout"] .mini-line span:first-child { min-width: 0; overflow-wrap: anywhere; }
+  body[data-page="checkout"] .mini-line span:last-child { flex-shrink: 0; }
+  body[data-page="cart"] .cart-hero { min-height: 0; margin-bottom: 1.5rem; }
+  body[data-page="cart"] .cart-line { grid-template-columns: 80px minmax(0, 1fr); gap: .8rem; }
+  body[data-page="cart"] .cart-line__name { overflow-wrap: anywhere; }
+  body[data-page="cart"] .cart-summary { position: static; }
+  body[data-page="wishlist"] .wishlist-item > div { min-width: 0; overflow-wrap: anywhere; }
+  body[data-page="wishlist"] .wishlist-summary .btn { align-self: stretch; }
+  body[data-page="track"] .track-form button { justify-self: stretch; }
+  body:is([data-page="login"], [data-page="register"], [data-page="track"], [data-page="checkout"]) :is(input:not([type="radio"]):not([type="checkbox"]), select, textarea) {
+    font-size: 16px;
+    min-height: 44px;
+  }
+  body:is([data-page="privacy"], [data-page="data-deletion"]) main { overflow-wrap: anywhere; }
+}

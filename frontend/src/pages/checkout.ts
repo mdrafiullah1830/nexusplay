@@ -110,14 +110,14 @@ export async function initCheckoutPage(): Promise<void> {
           <h2>Contact Information</h2>
           <div class="form-grid">
             <label>Full Name *
-              <input name="name" type="text" required value="${escapeHtml(user?.name ?? "")}" placeholder="Your name" />
+              <input name="name" type="text" autocomplete="name" required value="${escapeHtml(user?.name ?? "")}" placeholder="Your name" />
             </label>
             <label>Phone *
-              <input name="phone" type="tel" required value="${escapeHtml(user?.phone ?? "")}"
+              <input name="phone" type="tel" autocomplete="tel" required value="${escapeHtml(user?.phone ?? "")}"
                      placeholder="01XXXXXXXXX" />
             </label>
             <label class="span-2">Email
-              <input name="email" type="email" value="${escapeHtml(user?.email ?? "")}" placeholder="you@example.com" />
+              <input name="email" type="email" autocomplete="email" value="${escapeHtml(user?.email ?? "")}" placeholder="you@example.com" />
             </label>
           </div>
         </section>
@@ -126,10 +126,10 @@ export async function initCheckoutPage(): Promise<void> {
           <h2>Delivery Address</h2>
           <div class="form-grid">
             <label class="span-2">Street Address *
-              <input name="address" type="text" required placeholder="House, road, area" />
+              <input name="address" type="text" autocomplete="street-address" required placeholder="House, road, area" />
             </label>
             <label>City
-              <input name="city" type="text" placeholder="Dhaka" />
+              <input name="city" type="text" autocomplete="address-level2" placeholder="Dhaka" />
             </label>
             <label>Area / Thana
               <input name="area" type="text" placeholder="Dhanmondi" />
